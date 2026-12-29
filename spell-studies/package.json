@@ -1,0 +1,35 @@
+{
+  "name": "spell-studies",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "A dark, finite, story-led incremental game for Android: reopen a shut-down academy of magic and find out why it closed.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "art": "tsx scripts/export-data.ts && python3 scripts/art/bake.py",
+    "audio": "python3 scripts/audio/bake.py",
+    "sim": "tsx scripts/sim.ts",
+    "verify": "tsx scripts/verify-ui.ts",
+    "apk": "npm run build && cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@fontsource/alegreya-sans": "^6.0.1",
+    "@fontsource/jersey-15": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "@types/node": "^26.6.12",
+    "playwright": "^1.66.1",
+    "tsx": "^4.23.18",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^3.2.7"
+  }
+}
