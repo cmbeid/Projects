@@ -1,0 +1,7 @@
+.gradle/
+build/
+android/libs/
+local.properties
+__pycache__/
+shots/
+assets/save.*

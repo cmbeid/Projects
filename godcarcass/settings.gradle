@@ -1,0 +1,7 @@
+pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+rootProject.name = 'godcarcass'
+include 'core', 'desktop'
+// The Android module needs an SDK; leave it out where there is none so core tests still run.
+def lp = file('local.properties')
+if (System.getenv('ANDROID_HOME') || System.getenv('ANDROID_SDK_ROOT') || lp.exists()) include 'android'

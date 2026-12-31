@@ -1,0 +1,9 @@
+plugins { id 'application' }
+java { sourceCompatibility = 17; targetCompatibility = 17 }
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion"
+    implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
+}
+application { mainClass = 'com.godcarcass.desktop.DesktopLauncher' }
+run { workingDir = rootProject.file('assets'); standardInput = System.in }

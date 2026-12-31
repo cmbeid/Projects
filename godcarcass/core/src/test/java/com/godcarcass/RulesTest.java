@@ -1,0 +1,154 @@
+package com.godcarcass;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+import org.junit.jupiter.api.Test;
+
+class RulesTest {
+    private static Item t(int id) { Item i = new Item(); i.kind = Item.TREASURE; i.id = id; i.level = 5; i.rarity = 1; return i; }
+
+    private static void sound(Bag b) {
+        int cells = 0, seen = 0;
+        for (Item i : b.items) { cells += i.cells(); assertTrue(b.fits(i, i.x, i.y), "every packed item fits where it lies"); }
+        for (int y = 0; y < b.rows; y++) for (int x = 0; x < b.cols; x++) if (b.at(x, y) != null) seen++;
+        assertEquals(cells, seen, "no two items share a cell");
+    }
+
+    @Test void packingNeverOverlapsLosesOrWorsens() {
+        for (int seed = 0; seed < 200; seed++) {
+            Random r = new Random(seed);
+            Bag b = new Bag(4 + r.nextInt(5), 3 + r.nextInt(3), 2, 1);
+            List<Item> ground = new ArrayList<>();
+            for (int i = 0; i < 14; i++) {
+                Item q = i % 4 == 0 ? Item.gear(r, 10, r.nextInt(6)) : i % 5 == 0 ? Item.use(r.nextInt(3)) : Item.treasure(r, r.nextInt(6), 10, r.nextInt(6));
+                if (i > 8 || !b.autoPlace(q)) ground.add(q);
+            }
+            sound(b);
+            int n = b.items.size() + ground.size();
+            double before = b.total();
+            boolean gear = b.items.stream().anyMatch(i -> i.kind == Item.GEAR) || ground.stream().anyMatch(i -> i.kind == Item.GEAR && i.rarity >= 3);
+            b.repack(ground);
+            sound(b);
+            assertEquals(n, b.items.size() + ground.size(), "nothing vanishes");
+            if (!gear) assertTrue(b.total() + 1e-6 >= before);
+        }
+    }
+
+    @Test void likeTouchingLikeIsWorthMore() {
+        int a = -1, c = -1;
+        for (int i = 0; i < Defs.TREASURES.length && c < 0; i++) for (int j = 0; j < Defs.TREASURES.length; j++)
+            if (i != j && Defs.TREASURES[i].mat() == Defs.TREASURES[j].mat()) { a = i; c = j; break; }
+        Bag b = new Bag(12, 8, 0, 0);
+        Item p = t(a), q = t(c);
+        assertTrue(b.place(p, 0, 0));
+        double alone = b.value(p);
+        assertTrue(b.autoPlace(q));
+        assertEquals(1, b.links(p));
+        assertEquals(alone * 1.1, b.value(p), 1e-9);
+        b.remove(q);
+        assertTrue(b.place(q, 8, 4));
+        assertEquals(alone, b.value(p), 1e-9);
+    }
+
+    @Test void goldCellsSurviveDeath() {
+        for (int seed = 0; seed < 60; seed++) {
+            Save s = new Save();
+            Run run = new Run(s, 0, seed);
+            run.bag = new Bag(8, 5, 3, 3);
+            Random r = new Random(seed);
+            for (int i = 0; i < 30; i++) run.bag.autoPlace(Item.treasure(r, 0, 3, 0));
+            List<Item> safe = run.bag.items.stream().filter(run.bag::isSafe).toList();
+            List<Item> all = new ArrayList<>(run.bag.items);
+            run.enter(Defs.Room.FIGHT);
+            run.hp = 1e-9;
+            for (int i = 0; i < 6000 && run.phase == Run.Phase.FIGHT; i++) { run.hp = Math.min(run.hp, 1e-9); run.foes.forEach(f -> f.hp = f.max); run.update(1 / 30.); }
+            assertEquals(Run.Phase.DEAD, run.phase);
+            assertTrue(run.bag.items.containsAll(safe), "gold cells keep their contents");
+            assertEquals(all.size(), run.bag.items.size() + run.lost.size());
+            double g = s.gold;
+            Meta.Haul h = Meta.bank(s, run);
+            assertTrue(h.died);
+            assertEquals(g + h.gold, s.gold, 1e-6);
+            assertNull(s.run);
+        }
+    }
+
+    @Test void saveSurvivesTheRoundTrip() {
+        Save s = new Save();
+        Random r = new Random(1);
+        s.gold = 1.234567890123e18;
+        s.level = 42;
+        for (int i = 0; i < 6; i++) { Item g = Item.gear(r, 30, 5); s.stash.add(g); s.worn[g.gear().slot().ordinal()] = Item.gear(r, 9, 4); }
+        Run run = new Run(s, 0, 5);
+        run.bag.autoPlace(Item.treasure(r, 0, 4, 3));
+        run.enter(Defs.Room.CACHE);
+        s.run = run.snapshot();
+        String j = Godcarcass.json().toJson(s);
+        Save q = Godcarcass.mend(Godcarcass.json().fromJson(Save.class, j));
+        assertEquals(j, Godcarcass.json().toJson(q));
+        assertEquals(s.gold, q.gold, s.gold * 1e-12);
+        assertEquals(s.stash.get(2).title(), q.stash.get(2).title());
+        Run back = new Run(q, q.run, 3);
+        assertEquals(Run.Phase.LOOT, back.phase);
+        assertEquals(run.chamber, back.chamber);
+        assertEquals(run.bag.total(), back.bag.total(), 1e-6);
+        assertEquals(run.ground.size(), back.ground.size());
+    }
+
+    @Test void olderSavesGrow() {
+        Save q = Godcarcass.mend(Godcarcass.json().fromJson(Save.class, "{gold:5,up:[3,1],talent:[2],someday:9}"));
+        assertEquals(3, q.up[0]);
+        assertEquals(Defs.UPGRADES.length, q.up.length);
+        assertEquals(Defs.TALENTS.length, q.talent.length);
+    }
+
+    @Test void heartbeatKeepsWhatItPromises() {
+        Save s = new Save();
+        Random r = new Random(2);
+        s.gold = 1e9; s.marrow = 500; s.level = 30; s.up[0] = 9; s.lifeDepth = 40; s.unlocked = 4;
+        s.hired[0] = true; s.found[3] = 2; s.stigma[1] = 4; s.stigma[Defs.S_HEIR] = 1; s.ichor = 2;
+        assertFalse(Meta.beat(s, new int[0]), "not before the third boss");
+        s.bossThisLife[2] = true;
+        for (int i = 0; i < 80; i++) { Item g = Item.gear(r, 30, 3); s.worn[g.gear().slot().ordinal()] = g; }
+        Item kept = s.worn[0];
+        double pay = Meta.ichorFor(s);
+        assertTrue(pay >= 1);
+        assertTrue(Meta.beat(s, new int[]{0, 1, 2}));
+        assertEquals(2 + pay, s.ichor, 1e-9);
+        assertSame(kept, s.worn[0]);
+        assertNull(s.worn[1], "one heirloom slot keeps one item");
+        assertEquals(1, s.level);
+        assertEquals(0, s.up[0]);
+        assertEquals(0, s.marrow, 0);
+        assertEquals(1, s.unlocked);
+        assertEquals(4, s.stigma[1]);
+        assertTrue(s.hired[0]);
+        assertEquals(2, s.found[3]);
+        assertFalse(Meta.canBeat(s));
+    }
+
+    @Test void timeAwayIsCapped() {
+        Save a = new Save(), b = new Save();
+        for (Save s : new Save[]{a, b}) { s.bossKills[0] = 1; s.gold = 1e6; assertTrue(Meta.hire(s, 0)); s.lastSeen = 1000; }
+        Meta.catchUp(a, 1000 + 1000L * (long) Meta.offlineCap(a), new Random(1));
+        Meta.catchUp(b, 1000 + 1000L * 3600 * 24 * 30, new Random(1));
+        assertTrue(a.crewGold > 0);
+        assertEquals(a.crewGold, b.crewGold, a.crewGold * .01);
+        double g = a.crewGold;
+        Meta.catchUp(a, 500, new Random(1));
+        assertEquals(g, a.crewGold, 1e-9, "a clock set back pays nothing");
+    }
+
+    @Test void theFenceEmptiesTheBagOnce() {
+        Save s = new Save();
+        Run run = new Run(s, 0, 1);
+        run.bag.autoPlace(Item.treasure(new Random(1), 0, 4, 2));
+        double v = run.sellHere();
+        assertTrue(v > 0);
+        assertEquals(v, s.gold, 1e-9);
+        assertEquals(0, run.sellHere(), 1e-9);
+    }
+}
