@@ -316,9 +316,21 @@ class RunView {
         g.shift(0, 0);
         overlay();
         panel();
+        compareCard();
         if (haul != null) haulBox();
         else if (run.phase == Phase.BOON && walk <= 0) boonBox();
         if (drag != null) dragged();
+    }
+
+    /** Between fights the scene is idle, so selected gear is held up against what is worn there. */
+    private void compareCard() {
+        if (run.phase != Phase.LOOT || walk > 0 || haul != null || sel == null || sel.kind != Item.GEAR || drag != null && ui.moved) return;
+        Item w = a.save.worn[sel.gear().slot().ordinal()];
+        int x = X + 6, cw = CW - 12, h = Compare.height(g, sel, w, cw - 24) + 20;
+        int y = Math.max(g.top + 2, sceneH - h - 3);
+        g.patch("panel_gold", x, y, cw, h);
+        Compare.draw(g, sel, w, "This", x + 12, y + 11, cw - 24);
+        if (ui.hit(x, y, cw, h) && ui.py < panelY) { sel = null; a.au.play("tap", .6f, 1.2f); }
     }
 
     private void scene() {

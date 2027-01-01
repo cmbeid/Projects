@@ -151,4 +151,25 @@ class RulesTest {
         assertEquals(v, s.gold, 1e-9);
         assertEquals(0, run.sellHere(), 1e-9);
     }
+
+    @Test void comparisonShowsBothSides() {
+        Item a = new Item(), w = new Item();
+        a.kind = w.kind = Item.GEAR;
+        a.level = 7;
+        w.level = 12;
+        a.affix = new int[]{Defs.Affix.CRIT.ordinal()};
+        a.roll = new double[]{3};
+        w.affix = new int[]{Defs.Affix.LIFE.ordinal()};
+        w.roll = new double[]{8};
+        var m = new java.util.HashMap<String, Compare.Row>();
+        for (Compare.Row r : Compare.rows(a, w)) assertNull(m.put(r.label(), r), "no row appears twice");
+        assertEquals(-1, m.get("Damage").side());
+        assertEquals(0, m.get("Swing Speed").side());
+        assertEquals(1, m.get("Critical Chance").side());
+        assertNull(m.get("Critical Chance").right());
+        assertEquals(-1, m.get("Bonus Life").side());
+        assertNull(m.get("Bonus Life").left());
+        assertTrue(m.get("Overall").left().startsWith("-"));
+        assertTrue(Compare.rows(a, null).stream().noneMatch(r -> r.side() < 0 || r.label().equals("Overall")));
+    }
 }

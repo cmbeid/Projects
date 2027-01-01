@@ -285,22 +285,24 @@ class CampView {
         Defs.Gear d = it.gear();
         boolean worn = s.worn[d.slot().ordinal()] == it;
         Item w = worn ? null : s.worn[d.slot().ordinal()];
-        int lines = it.affix.length + (it.power >= 0 ? 2 : 0) + (w != null ? 1 : 0);
-        int h = 232 + lines * 15 + (it.gearLuck() > 0 ? 0 : 0), y = Math.max(g.top + 8, (g.H - h) / 2);
+        int cmp = w == null ? 0 : Compare.height(g, it, w, CW - 48);
+        int h = w != null ? cmp + 126 : 217 + it.affix.length * 15 + (it.power >= 0 ? 30 : 0), y = Math.max(g.top + 8, (g.H - h) / 2);
         g.patch("panel_gold", X + 12, y, CW - 24, h);
-        int c = Defs.RARITY_RGB[it.rarity];
-        thumb(it, X + 24, y + 14, 48, false);
-        g.text(g.mid, it.title(), X + 82, y + 16, c, Align.left);
-        g.text(g.small, Defs.RARITY[it.rarity] + " " + d.name() + ", level " + it.level, X + 82, y + 38, DIM, Align.left);
-        int yy = y + 70;
-        yy += g.para(g.small, d.text(), X + 24, yy, CW - 48, DIM, Align.left) + 3;
-        yy = stat("Damage", it.gearPower(), w == null ? -1 : w.gearPower(), yy);
-        yy = stat("Life", it.gearLife(), w == null ? -1 : w.gearLife(), yy);
-        yy = stat("Armor", it.gearArmor(), w == null ? -1 : w.gearArmor(), yy);
-        yy = stat("Luck", it.gearLuck(), w == null ? -1 : w.gearLuck(), yy);
-        for (int i = 0; i < it.affix.length; i++) { g.text(g.small, "+" + Defs.one(it.roll[i]) + "% " + Affix.values()[it.affix[i]].label, X + 24, yy, 0x9ad0ff, Align.left); yy += 15; }
-        if (it.power >= 0) yy += g.para(g.small, Power.values()[it.power].text, X + 24, yy, CW - 48, 0xffe27a, Align.left) + 2;
-        if (w != null) { double q = it.score() / w.score() - 1; g.text(g.small, (q >= 0 ? "+" : "") + Math.round(q * 100) + "% against what you wear", X + 24, yy + 2, q >= 0 ? GREEN : RED, Align.left); }
+        if (w != null) Compare.draw(g, it, w, "This", X + 24, y + 14, CW - 48);
+        else {
+            int c = Defs.RARITY_RGB[it.rarity];
+            thumb(it, X + 24, y + 14, 48, false);
+            g.text(g.mid, it.title(), X + 82, y + 16, c, Align.left);
+            g.text(g.small, Defs.RARITY[it.rarity] + " " + d.name() + ", level " + it.level, X + 82, y + 38, DIM, Align.left);
+            int yy = y + 70;
+            yy += g.para(g.small, d.text(), X + 24, yy, CW - 48, DIM, Align.left) + 3;
+            yy = stat("Damage", it.gearPower(), yy);
+            yy = stat("Life", it.gearLife(), yy);
+            yy = stat("Armor", it.gearArmor(), yy);
+            yy = stat("Luck", it.gearLuck(), yy);
+            for (int i = 0; i < it.affix.length; i++) { g.text(g.small, "+" + Defs.one(it.roll[i]) + "% " + Affix.values()[it.affix[i]].label, X + 24, yy, 0x9ad0ff, Align.left); yy += 15; }
+            if (it.power >= 0) yy += g.para(g.small, Power.values()[it.power].text, X + 24, yy, CW - 48, 0xffe27a, Align.left) + 2;
+        }
         int by = y + h - 100, bw = (CW - 48 - 6) / 2, bx = X + 24;
         double fc = it.upgradeCost(), rc = Meta.rerollCost(it);
         if (ui.repeater("btn_gold", it.plus >= 10 ? "Fully forged" : "Forge +1: " + Defs.num(fc) + " marrow", bx, by, bw, 28, it.plus < 10 && s.marrow >= fc)) { Meta.forge(s, it); pay("buy", X + 48, y + 38, GOLD); }
@@ -313,11 +315,10 @@ class CampView {
         if (ui.button("Close", bx + bw + 6, by + 62, bw, 26) || ui.back) { pick = null; modal = null; ui.back = false; }
     }
 
-    private int stat(String n, double v, double o, int y) {
-        if (v <= 0 && o <= 0) return y;
+    private int stat(String n, double v, int y) {
+        if (v <= 0) return y;
         g.text(g.small, n, X + 24, y, BONE, Align.left);
         g.text(g.small, Defs.num(v), X + 110, y, WHITE, Align.left);
-        if (o >= 0 && Math.abs(v - o) >= .5) g.text(g.small, (v > o ? "+" : "-") + Defs.num(Math.abs(v - o)), X + 170, y, v > o ? GREEN : RED, Align.left);
         return y + 15;
     }
 

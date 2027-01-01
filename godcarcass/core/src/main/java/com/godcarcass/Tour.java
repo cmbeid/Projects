@@ -103,6 +103,18 @@ public class Tour extends Godcarcass {
         run.sel = q.bag.items.get(0);
         run(1);
         shot("merchant");
+        for (int i = 0; i < 3; i++) {      // plain, weapon against weapon, and the longest card there is
+            Item t;
+            do t = Item.gear(r, 22, i == 2 ? 5 : 2 * i); while ((t.gear().slot() == Defs.Slot.WEAPON) != (i > 0));
+            Item old = save.worn[t.gear().slot().ordinal()];
+            if (i == 2) do save.worn[0] = Item.gear(r, 25, 5); while (save.worn[0].gear().slot() != Defs.Slot.WEAPON || save.worn[0].id == t.id);
+            q.ground.clear();
+            q.ground.add(t);
+            run.sel = t;
+            run(.3f);
+            shot("compare" + i);
+            save.worn[t.gear().slot().ordinal()] = old;
+        }
         q.hp = 1;
         q.phase = Run.Phase.DEAD;
         q.lost.addAll(q.ground);
@@ -122,6 +134,9 @@ public class Tour extends Godcarcass {
         camp.pick = save.stash.stream().max(java.util.Comparator.comparingInt(i -> i.rarity)).get();
         run(.3f);
         shot("modal_gear");
+        camp.pick = save.worn[3];
+        run(.3f);
+        shot("modal_worn");
         camp.pick = null;
         camp.modal = camp::breakBox; run(.2f); shot("modal_break");
         camp.modal = camp::settings; run(.2f); shot("modal_settings");
