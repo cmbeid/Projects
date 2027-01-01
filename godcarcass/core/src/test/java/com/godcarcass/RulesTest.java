@@ -240,6 +240,54 @@ class RulesTest {
         assertTrue(checked > 500, "only " + checked + " pairs");
     }
 
+    @Test void ichorAddsUp() {
+        Save s = new Save();
+        assertEquals(0, Meta.ichorFor(s));
+        s.bossThisLife[0] = s.bossThisLife[1] = s.bossThisLife[2] = true;
+        s.lifeDepth = 36;
+        assertEquals(13, Meta.ichorFor(s));
+        assertEquals(3, Meta.nextBoss(s));
+        double promised = Meta.ichorWith(s, 3);
+        assertEquals(20, promised);
+        s.bossThisLife[3] = true;
+        s.lifeDepth = 49;
+        assertEquals(promised, Meta.ichorFor(s), "the promise holds");
+    }
+
+    @Test void aDeathComesWithAdvice() {
+        Save s = new Save();
+        Run run = new Run(s, 0, 1);
+        run.bag = new Bag(5, 3, 0, 0);
+        run.bag.autoPlace(Item.use(0));
+        s.talentPoints = 2;
+        run.hp = .001;
+        run.foes.get(0).timer = 0;
+        for (int i = 0; i < 2000 && run.phase == Run.Phase.FIGHT; i++) { run.hp = Math.min(run.hp, .001); run.update(.05); }
+        assertEquals(Run.Phase.DEAD, run.phase);
+        assertTrue(run.hurt > 0);
+        var tips = Meta.bank(s, run).tips;
+        assertTrue(tips.get(0).text().contains("poultice"), tips.toString());
+        assertTrue(tips.get(1).text().contains("2 talent points"), tips.toString());
+        assertTrue(tips.size() >= 3);
+
+        Save bare = new Save();         // nothing to spend, nothing went wrong: still something to say
+        assertFalse(Meta.advice(bare, new Run(bare, 0, 1)).isEmpty());
+    }
+
+    @Test void everyTipHasItsIcon() throws Exception {
+        var dir = java.nio.file.Path.of("").toAbsolutePath();
+        while (!java.nio.file.Files.isDirectory(dir.resolve("assets"))) dir = dir.getParent();
+        String atlas;
+        try (var l = java.nio.file.Files.list(dir.resolve("assets"))) {
+            atlas = l.filter(f -> f.toString().endsWith(".atlas")).map(f -> { try { return java.nio.file.Files.readString(f); } catch (java.io.IOException e) { throw new RuntimeException(e); } }).reduce("", String::concat);
+        }
+        String code = java.nio.file.Files.readString(dir.resolve("core/src/main/java/com/godcarcass/Meta.java"));
+        var m = java.util.regex.Pattern.compile("new Tip\\(\"(\\w+)\"").matcher(code);
+        int n = 0;
+        for (; m.find(); n++) assertTrue(atlas.contains("icon_" + m.group(1) + "\n"), "no icon_" + m.group(1));
+        assertTrue(n > 8, "found " + n);
+    }
+
     @Test void wearBestLeavesNothingBetterBehind() {
         Random r = new Random(8);
         for (int n = 0; n < 30; n++) {

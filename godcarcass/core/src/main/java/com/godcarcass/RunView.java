@@ -917,7 +917,12 @@ class RunView {
     private void haulBox() {
         g.rect(0, 0, g.W, g.H, 0x0b0610, Math.min(.8f, haulT * 2));
         int n = haul.treasure.size() + haul.gear.size(), cols = (CW - 44) / 40, rows = Math.max(1, (n + cols - 1) / cols), lr = haul.died && !haul.lost.isEmpty() ? (haul.lost.size() + cols - 1) / cols : 0;
-        int h = Math.min(g.H - 20 - g.top, 196 + rows * 40 + (lr > 0 ? 22 + lr * 40 : 0) + (haul.fresh.length > 0 ? 20 : 0)), y = (g.H - h) / 2;
+        int room = g.H - 20 - g.top, rest = 196 + rows * 40 + (haul.fresh.length > 0 ? 20 : 0), tips = 0, tipH = 0;
+        // the advice matters more than the full list of what is gone
+        if (!haul.tips.isEmpty()) while (lr > 1 && rest + 22 + lr * 40 + 22 + tipHeight(0) > room) lr--;
+        rest += lr > 0 ? 22 + lr * 40 : 0;
+        while (tips < Math.min(3, haul.tips.size()) && rest + 22 + tipH + tipHeight(tips) <= room) tipH += tipHeight(tips++);
+        int h = Math.min(room, rest + (tips > 0 ? 22 + tipH : 0)), y = (g.H - h) / 2;
         g.patch("panel_gold", X + 8, y, CW - 16, h);
         g.text(g.title, haul.died ? "Left behind" : "Daylight", g.W / 2f, y + 12, haul.died ? RED : 0xffe0a0, Align.center);
         g.text(g.small, Defs.ZONE[haul.zone] + ", chamber " + haul.chamber + "   " + haul.kills + " slain   +" + Defs.num(haul.xp) + " xp", g.W / 2f, y + 48, DIM, Align.center);
@@ -930,9 +935,9 @@ class RunView {
         if (n == 0) g.text(g.small, haul.died ? "It kept everything." : "Empty pockets, full lungs.", g.W / 2f, yy + 14, MUTE, Align.center);
         yy += rows * 40 + 4;
         if (lr > 0) {
-            g.text(g.small, "Lost to the body", g.W / 2f, yy + 2, RED, Align.center);
+            g.text(g.small, haul.lost.size() > lr * cols ? "Lost to the body: " + haul.lost.size() + " things" : "Lost to the body", g.W / 2f, yy + 2, RED, Align.center);
             yy += 18;
-            for (int k = 0; k < haul.lost.size(); k++) slot(haul.lost.get(k), X + 22 + k % cols * 40, yy + k / cols * 40, .35f);
+            for (int k = 0; k < Math.min(haul.lost.size(), lr * cols); k++) slot(haul.lost.get(k), X + 22 + k % cols * 40, yy + k / cols * 40, .35f);
             yy += lr * 40 + 4;
         }
         if (haul.fresh.length > 0) { g.text(g.small, "New to the codex: " + (haul.fresh.length > 2 ? haul.fresh.length + " treasures" : String.join(", ", haul.fresh)), g.W / 2f, yy + 2, TEAL, Align.center); yy += 20; }
@@ -940,8 +945,20 @@ class RunView {
         g.text(g.mid, Defs.num(shown >= haul.treasure.size() ? haul.gold : sum), g.W / 2f - 22, yy + 8, GOLD, Align.left);
         String s = haul.record ? "Best haul yet!" : haul.salvaged > 0 ? haul.salvaged + " broken down for " + Defs.num(haul.marrow) + " marrow" : "";
         g.text(g.small, s, g.W / 2f, yy + 34, haul.record ? 0xffe88a : DIM, Align.center);
+        if (tips > 0) {
+            yy += 52;
+            g.text(g.small, "To get further", g.W / 2f, yy, 0xffe0a0, Align.center);
+            yy += 18;
+            for (int k = 0; k < tips; k++) {
+                g.icon(haul.tips.get(k).icon(), X + 32, yy + tipHeight(k) / 2f - 2);
+                g.para(g.small, haul.tips.get(k).text(), X + 50, yy + (tipHeight(k) - 4 - g.paraHeight(g.small, haul.tips.get(k).text(), CW - 76)) / 2, CW - 76, BONE, Align.left);
+                yy += tipHeight(k);
+            }
+        }
         if (ui.button("btn_gold", "Back to camp", g.W / 2f - 75, y + h - 48, 150, 34, true) || ui.back) { ui.back = false; a.toCamp(); }
     }
+
+    private int tipHeight(int k) { return Math.max(26, g.paraHeight(g.small, haul.tips.get(k).text(), CW - 76)) + 6; }
 
     private void slot(Item it, float x, float y, float al) {
         g.patch("plate", x, y, 38, 38, it.kind == Item.USE ? 0x9ab8a8 : Defs.RARITY_RGB[it.rarity], al);

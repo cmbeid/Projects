@@ -174,6 +174,10 @@ public class Tour extends Godcarcass {
         shot("dead");
         run(4);
         shot("haul");
+        for (int i = 0; i < 30; i++) run.haul.lost.add(Item.treasure(r, 2, 20, i % 5));
+        run.haul.tips = Meta.advice(save, q).subList(Math.min(3, Meta.advice(save, q).size() - 1), Meta.advice(save, q).size());
+        run(.1f);
+        shot("haul_full");
         screen = Screen.CAMP;
         toCamp();
         run(1.2f);

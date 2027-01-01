@@ -20,6 +20,7 @@ place in the bag, which door to take next, and when to climb out.
 - **Comparing gear.** Tap a piece of gear between fights, or in the stash at camp, to see it side by side
   with what you are wearing.
 - **Death.** You lose part of the bag, never your gear. Whatever lies wholly on gold cells is safe.
+  The summary then suggests what would have helped.
 - **Parrying.** A closing ring marks a heavy blow. Press Brace once it turns gold.
 - **Between descents.** Six gear slots, six rarities, random properties and ten powers for
   Divine gear; forging and rerolling; three talent branches; six skills; camp upgrades; a crew of

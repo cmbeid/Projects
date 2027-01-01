@@ -58,6 +58,7 @@ public class Run {
     public boolean refused, oath, chasing, cleared;
     public ArrayList<Item> lost = new ArrayList<>();
     public double soldHere;
+    public double hurt, hurtHeavy, began = 1;   // this fight: damage taken, how much of it from heavy blows, and the share of life it began with
     public boolean snapshotDirty;               // the bag was rearranged since the last save
 
     public Run(Save s, int zone, long seed) {
@@ -222,6 +223,8 @@ public class Run {
     private void fight(Room q) {
         phase = Phase.FIGHT;
         foes.clear();
+        hurt = hurtHeavy = 0;
+        began = hp / st.life;
         attack = .6;
         poison = 0;
         for (int i = 1; i < cd.length; i++) cd[i] = Math.min(cd[i], SKILLS[i].cd());
@@ -268,6 +271,7 @@ public class Run {
         if (poisonT > 0) {
             poisonT -= dt;
             hp -= poison * dt;
+            hurt += poison * dt;
             if (hp <= 0) { death(); if (phase == Phase.DEAD) return; }
         }
         if (s.auto && s.up[U_AUTO] > 0) autoSkills();
@@ -336,6 +340,8 @@ public class Run {
         if (brace > 0) { d *= .2; ev(Ev.BLOCKED, i, d); }
         else ev(Ev.HURT, i, d);
         hp -= d;
+        hurt += d;
+        if (heavy) hurtHeavy += d;
         switch (f.def.trait()) {
             case VENOM -> { poison = Math.max(poison, d * .16); poisonT = 3; }
             case LEECH -> f.hp = Math.min(f.max, f.hp + d * 1.1);

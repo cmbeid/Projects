@@ -440,7 +440,7 @@ class CampView {
         float o = ui.scrollBegin("heart", X, y, CW, h, stigH);
         float yy = y + 2 - o;
         String how = "One beat, and the body grows back: richer, and worse. You lose gold, marrow, gear, levels and camp upgrades. Ichor, stigmata, the crew and the codex stay.";
-        int ph = 40 + g.paraHeight(g.small, how, CW - 100);
+        int next = Meta.nextBoss(s), th = 40 + g.paraHeight(g.small, how, CW - 100), ph = th + 20 + 15 * (3 + (s.beat > 0 ? 1 : 0) + (next >= 0 ? 1 : 0));
         g.patch("panel_gold", X + 6, yy, CW - 14, ph + 38);
         float p = (float) Math.pow(Math.max(0, Math.sin(t * 3)), 8);
         g.additive(true);
@@ -450,6 +450,14 @@ class CampView {
         g.text(g.mid, "The Heart Beats", X + 76, yy + 12, 0xffe0a0, Align.left);
         g.para(g.small, how, X + 76, yy + 32, CW - 100, BONE, Align.left);
         boolean can = Meta.canBeat(s);
+        float ry = yy + th + 2;
+        double deep = Meta.ichorDepth(s.lifeDepth);
+        ry = ichorRow("Deepest chamber: depth " + Defs.one(s.lifeDepth), "+" + Defs.one(deep), ry, BONE);
+        if (s.beat > 0) ry = ichorRow("Past Heartbeats: +" + Math.round(Meta.BEAT_ICHOR * 100 * s.beat) + "% of that", "+" + Defs.one(deep * Meta.BEAT_ICHOR * s.beat), ry, BONE);
+        int slain = Meta.bosses(s);
+        ry = ichorRow("Bosses this life: " + slain + " x 2", "+" + slain * 2, ry, BONE);
+        ry = ichorRow("Ichor, rounded down", Defs.num(Math.floor(deep * (1 + Meta.BEAT_ICHOR * s.beat) + slain * 2)), ry, 0xffdc6a);
+        if (next >= 0) ichorRow("After " + Defs.BOSSES[next].name(), Defs.num(Meta.ichorWith(s, next)), ry, TEAL);
         if (ui.button("btn_red", can ? "Let it beat: +" + Defs.num(Meta.ichorFor(s)) + " ichor" : "Slay the Hunger to reach the pulse", X + 18, yy + ph, CW - 38, 28, can)) { keep = new boolean[6]; int k = s.stigma[Defs.S_HEIR]; for (int i : new int[]{0, 3, 2, 5, 1, 4}) if (k > 0 && s.worn[i] != null) { keep[i] = true; k--; } modal = this::beatBox; }
         yy += ph + 44;
         for (int i = 0; i < Defs.STIGMATA.length; i++) {
@@ -468,6 +476,12 @@ class CampView {
         }
         stigH = (int) (yy + o - y) + 4;
         ui.scrollEnd();
+    }
+
+    private float ichorRow(String n, String v, float y, int c) {
+        g.text(g.small, n, X + 20, y, c == BONE ? DIM : c, Align.left);
+        g.text(g.small, v, X + CW - 24, y, c, Align.right);
+        return y + 15;
     }
 
     void beatBox() {

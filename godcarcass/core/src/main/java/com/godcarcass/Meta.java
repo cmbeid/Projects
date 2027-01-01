@@ -27,6 +27,7 @@ public final class Meta {
         public int chamber, zone, kills, salvaged;
         public boolean record;
         public String[] fresh = {};
+        public java.util.List<Tip> tips = java.util.List.of();
     }
 
     public static Haul bank(Save s, Run run) {
@@ -59,6 +60,7 @@ public final class Meta {
         s.bestHaul = Math.max(s.bestHaul, h.gold);
         s.runs++;
         s.run = null;
+        if (h.died) h.tips = advice(s, run);
         return h;
     }
 
@@ -172,12 +174,53 @@ public final class Meta {
     // ---- the Heartbeat
     public static boolean canBeat(Save s) { return s.bossThisLife[2]; }
 
+    public static final double BEAT_ICHOR = .22;
+    static int bosses(Save s) { int n = 0; for (boolean b : s.bossThisLife) if (b) n++; return n; }
+    public static double ichorDepth(double d) { return Math.pow(d / 12, 1.8); }
+
     public static double ichorFor(Save s) {
-        double d = s.lifeDepth;
-        if (d < 20) return 0;
-        int bosses = 0;
-        for (boolean b : s.bossThisLife) if (b) bosses++;
-        return Math.floor(Math.pow(d / 12, 1.8) * (1 + .22 * s.beat) + bosses * 2);
+        return s.lifeDepth < 20 ? 0 : Math.floor(ichorDepth(s.lifeDepth) * (1 + BEAT_ICHOR * s.beat) + bosses(s) * 2);
+    }
+
+    /** What one more boss would make of it. Null once all six are down. */
+    public static int nextBoss(Save s) { for (int z = 0; z < 6; z++) if (!s.bossThisLife[z]) return z; return -1; }
+    public static double ichorWith(Save s, int z) { return Math.floor(ichorDepth(Math.max(s.lifeDepth, z * Run.ZONE_STEP + 10)) * (1 + BEAT_ICHOR * s.beat) + (bosses(s) + 1) * 2); }
+
+    // ---- after a death
+    public record Tip(String icon, String text) {}
+
+    /** What would have helped, most useful first: things already in hand, then how the fight went, then what to buy. */
+    static java.util.List<Tip> advice(Save s, Run run) {
+        ArrayList<Tip> l = new ArrayList<>();
+        int poultices = 0;
+        for (ArrayList<Item> from : java.util.List.of(run.bag.items, run.lost)) for (Item t : from) if (t.kind == Item.USE && t.id == 0) poultices++;
+        boolean auto = s.up[U_AUTO] > 0, heals = auto && s.auto && s.autoHeal;
+        Run.Foe boss = null;
+        for (Run.Foe f : run.foes) if (f.boss()) boss = f;
+
+        if (boss != null && boss.plated) l.add(new Tip("sk_brace", boss.def.name() + " shrugs off blows until you parry. Brace when the ring turns gold."));
+        if (poultices > 0) l.add(new Tip("rest", "You died with " + (poultices == 1 ? "a poultice" : poultices + " poultices") + " unused. " + (heals ? "Auto waits for 35% life: tap one sooner." : auto ? "Tap one, or let Auto do it." : "Tap one when you're hurt.")));
+        if (s.talentPoints > 0) l.add(new Tip("codex", (s.talentPoints == 1 ? "A talent point is" : s.talentPoints + " talent points are") + " waiting. Looter, Talents."));
+        boolean stash = false;
+        for (Item t : s.stash) stash |= better(s, t);
+        if (stash) l.add(new Tip("sword", "Your stash holds better gear. Looter, Wear best."));
+
+        if (run.hurt > 0 && run.hurtHeavy > run.hurt * .45 && (boss == null || !boss.plated))
+            l.add(new Tip("sk_brace", "Heavy blows did " + Math.round(run.hurtHeavy / run.hurt * 100) + "% of the harm. Brace when the ring turns gold" + (s.talent[T_INST] < 5 ? ", or learn Instinct." : ".")));
+        if (run.began < .55) l.add(new Tip("heart", "You began that fight at " + Math.round(run.began * 100) + "% life. Visit a Pool, or climb out sooner."));
+        if (run.wake >= 50) l.add(new Tip("wake", "At " + Math.round(run.wake) + " Wake, foes hit " + Math.round(run.wake * .6) + "% harder. Burn a Censer, or leave earlier."));
+
+        if (canBeat(s) && ichorFor(s) >= 2) l.add(new Tip("beat", "Stuck? A Heartbeat now pays " + Defs.num(ichorFor(s)) + " ichor, for power you keep."));
+        int u = s.up[U_HP] <= s.up[U_DMG] ? U_HP : U_DMG;
+        if (s.gold < upCost(s, u)) u = U_HP + U_DMG - u;
+        if (s.gold >= upCost(s, u)) l.add(new Tip(UPGRADES[u].icon(), "You can afford " + UPGRADES[u].name() + " at Camp: " + UPGRADES[u].text() + "."));
+        Item forge = null;
+        for (Item t : s.worn) if (t != null && t.plus < 10 && t.upgradeCost() <= s.marrow && (forge == null || t.plus < forge.plus)) forge = t;
+        if (forge != null) l.add(new Tip("gear", "You have the marrow to forge your " + forge.gear().name() + ". Tap it under Looter."));
+        for (int i = 0; i < 6; i++) if (s.worn[i] == null) { l.add(new Tip("bag", "You wear nothing in your " + SLOT_NAME[i] + " slot. Anything helps.")); break; }
+        if (run.zone > 0) l.add(new Tip("gold", "Loot " + ZONE[run.zone - 1] + " for gold and gear, then come back."));
+        l.add(new Tip("gold", "Climb out with what you have. Upgrades outlast any one descent."));
+        return l;
     }
 
     public static double startGold(Save s) { return s.stigma[S_PURSE] == 0 ? 0 : 150 * Math.pow(4, s.stigma[S_PURSE]); }
