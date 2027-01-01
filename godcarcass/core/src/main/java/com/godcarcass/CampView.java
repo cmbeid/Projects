@@ -511,8 +511,10 @@ class CampView {
         int y = bodyY;
         g.patch("panel_gold", X + 6, y, CW - 12, 56);
         g.icon("gold", X + 28, y + 28);
-        g.text(g.mid, Defs.num(s.crewGold), X + 50, y + 9, GOLD, Align.left);
+        int gw = g.text(g.mid, Defs.num(s.crewGold), X + 50, y + 9, GOLD, Align.left);
         double rate = Meta.crewRate(s);
+        String sec = rate < 100 ? String.format(java.util.Locale.ROOT, "%.2f", rate) : Defs.num(rate);
+        g.text(g.small, "+" + sec + " gold/sec", X + 60 + gw, y + 13, GREEN, Align.left);
         g.text(g.small, Defs.num(rate * 60) + " a minute, up to " + Math.round(Meta.offlineCap(s) / 3600) + "h away", X + 50, y + 34, DIM, Align.left);
         String f = s.crewFinds.isEmpty() ? "Collect" : "Collect +" + s.crewFinds.size();
         if (ui.button("btn_gold", f, X + CW - 96, y + 12, 80, 32, s.crewGold >= 1 || !s.crewFinds.isEmpty())) {
