@@ -211,6 +211,51 @@ class RulesTest {
         assertEquals(0, run.sellHere(mythic), 1e-9, "sold once is sold");
     }
 
+    /** The pair from a player's screenshot: a level 33 Common lantern was rated +149% over a level 19 Mythic that beat it in every line. */
+    @Test void worseInEveryLineIsWorseOverall() {
+        Save s = new Save();
+        s.level = 15;
+        Item a = new Item(), w = new Item();
+        a.kind = w.kind = Item.GEAR;
+        while (a.gear().slot() != Defs.Slot.LANTERN) a.id = ++w.id;
+        a.level = 33;
+        w.level = 19;
+        w.rarity = 4;
+        w.affix = new int[]{Defs.Affix.DAMAGE.ordinal(), Defs.Affix.STEAL.ordinal(), Defs.Affix.XP.ordinal(), Defs.Affix.HASTE.ordinal()};
+        w.roll = new double[]{16.7, 2.1, 15, 7};
+        s.worn[a.gear().slot().ordinal()] = w;
+        System.out.println("    lanterns: " + Meta.gainText(Meta.gain(s, a)));
+        assertTrue(Meta.gain(s, a) < -.1);
+
+        Random r = new Random(5);
+        int checked = 0;
+        for (int i = 0; i < 60000; i++) {
+            Item p = Item.gear(r, 1 + r.nextInt(60), r.nextInt(5)), q = Item.gear(r, 1 + r.nextInt(60), r.nextInt(6));
+            if (p.gear().slot() != q.gear().slot() || p.gear().slot() == Defs.Slot.WEAPON && p.id != q.id) continue;
+            s.worn[q.gear().slot().ordinal()] = q;
+            if (Compare.rows(s, p, q).stream().anyMatch(x -> !x.label().equals("Overall") && x.side() > 0)) continue;
+            checked++;
+            assertTrue(Meta.gain(s, p) <= 1e-9, p.title() + " " + p.level + " against " + q.title() + " " + q.level);
+        }
+        assertTrue(checked > 500, "only " + checked + " pairs");
+    }
+
+    @Test void wearBestLeavesNothingBetterBehind() {
+        Random r = new Random(8);
+        for (int n = 0; n < 30; n++) {
+            Save s = new Save();
+            for (int i = 0; i < 40; i++) s.stash.add(Item.gear(r, 10 + r.nextInt(20), r.nextInt(6)));
+            Meta.wearBest(s);
+            for (Item t : s.stash) assertFalse(Meta.better(s, t));
+        }
+        Save s = new Save();
+        for (int i = 0; i < 48; i++) s.stash.add(Item.gear(r, 20, 3));
+        for (int k = 0; k < 200; k++) for (Item t : s.stash) Meta.gain(s, t);
+        long t0 = System.nanoTime();
+        for (int k = 0; k < 200; k++) for (Item t : s.stash) Meta.gain(s, t);
+        System.out.printf("    a whole stash: %.3f ms%n", (System.nanoTime() - t0) / 2e8);
+    }
+
     @Test void comparisonShowsBothSides() {
         Item a = new Item(), w = new Item();
         a.kind = w.kind = Item.GEAR;
@@ -220,8 +265,10 @@ class RulesTest {
         a.roll = new double[]{3};
         w.affix = new int[]{Defs.Affix.LIFE.ordinal()};
         w.roll = new double[]{8};
+        Save s = new Save();
+        s.worn[0] = w;
         var m = new java.util.HashMap<String, Compare.Row>();
-        for (Compare.Row r : Compare.rows(a, w)) assertNull(m.put(r.label(), r), "no row appears twice");
+        for (Compare.Row r : Compare.rows(s, a, w)) assertNull(m.put(r.label(), r), "no row appears twice");
         assertEquals(-1, m.get("Damage").side());
         assertEquals(0, m.get("Swing Speed").side());
         assertEquals(1, m.get("Critical Chance").side());
@@ -229,6 +276,6 @@ class RulesTest {
         assertEquals(-1, m.get("Bonus Life").side());
         assertNull(m.get("Bonus Life").left());
         assertTrue(m.get("Overall").left().startsWith("-"));
-        assertTrue(Compare.rows(a, null).stream().noneMatch(r -> r.side() < 0 || r.label().equals("Overall")));
+        assertTrue(Compare.rows(s, a, null).stream().noneMatch(r -> r.side() < 0 || r.label().equals("Overall")));
     }
 }

@@ -13,7 +13,7 @@ class Compare {
     /** Values are ready to print, or null where that piece has nothing to show. side is which one is ahead: 1 left, -1 right. */
     record Row(String label, String left, String right, int side) {}
 
-    static List<Row> rows(Item a, Item w) {
+    static List<Row> rows(Save s, Item a, Item w) {
         ArrayList<Row> l = new ArrayList<>();
         number(l, "Damage", a.gearPower(), w == null ? 0 : w.gearPower());
         if (a.gear().slot() == Slot.WEAPON) {
@@ -30,8 +30,8 @@ class Compare {
             l.add(new Row(flat ? "Bonus " + f.label : f.label, percent(p), percent(q), sign(p - q)));
         }
         if (w != null) {
-            long d = Math.round((a.score() / w.score() - 1) * 100);
-            l.add(new Row("Overall", (d > 0 ? "+" : "") + d + "%", "", sign(d)));
+            double d = Meta.gain(s, a);
+            l.add(new Row("Overall", Meta.gainText(d), "", Math.abs(d) < .0005 ? 0 : sign(d)));
         }
         return l;
     }
@@ -64,21 +64,21 @@ class Compare {
         return Math.max(42, 16 + Math.max(g.paraHeight(g.small, a.title(), half - 46), w == null ? 0 : g.paraHeight(g.small, w.title(), half - 46)) + 12);
     }
 
-    static int height(Gfx g, Item a, Item w, int width) {
+    static int height(Gfx g, Save s, Item a, Item w, int width) {
         int half = width / 2 - 4, t = Math.max(textHeight(g, words(a, w), half), textHeight(g, words(w, a), half));
-        return head(g, a, w, half) + 4 + rows(a, w).size() * 15 + t;
+        return head(g, a, w, half) + 4 + rows(s, a, w).size() * 15 + t;
     }
 
     private static int textHeight(Gfx g, String s, int w) { return s.isEmpty() ? 0 : g.paraHeight(g.small, s, w) + 3; }
 
-    static void draw(Gfx g, Item a, Item w, String name, int x, int y, int width) {
+    static void draw(Gfx g, Save s, Item a, Item w, String name, int x, int y, int width) {
         int half = width / 2 - 4, rx = x + width - half;
         head(g, a, name, x, y, half);
         if (w != null) head(g, w, "Worn", rx, y, half);
         else { g.patch("plate", rx, y, 40, 40, 0x5d463f, 1); g.text(g.small, "Nothing worn", rx + 46, y + 14, MUTE, Align.left); }
         y += head(g, a, w, half) + 4;
         int i = 0;
-        for (Row r : rows(a, w)) {
+        for (Row r : rows(s, a, w)) {
             if (i++ % 2 == 0) g.rect(x - 2, y - 3, width + 4, 15, 0x38232f, .7f);
             g.text(g.small, r.left == null ? "none" : r.left, x + 2, y, r.side > 0 ? GREEN : r.side < 0 ? RED : WHITE, Align.left);
             g.text(g.small, r.label, x + width / 2f, y, r.label.equals("Overall") ? 0xffe0a0 : DIM, Align.center);

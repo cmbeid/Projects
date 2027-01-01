@@ -98,14 +98,6 @@ public class Item {
 
     public double gearLuck() { return gear().slot() == Defs.Slot.LANTERN ? 10 * q() + level * .35 : 0; }
 
-    /** A single number for "is this better", used by the auto-equip hint and the bot. */
-    public double score() {
-        double s = gearPower() / 4 * gear().speed() + gearLife() / 17 * .9 + gearArmor() / 3.4 * .7 + gearLuck() * .06 * Math.pow(1.118, level);
-        double b = 1;
-        for (double r : roll) b += r * .012;
-        return s * b * (power >= 0 ? 1.35 : 1);
-    }
-
     public double upgradeCost() { return Math.ceil(3 * Math.pow(1.6, plus) * Math.pow(1.07, level) * (1 + rarity * .5)); }
     public double salvage() { return Math.ceil((1 + rarity * rarity) * Math.pow(1.07, level) * (1 + .5 * plus)); }
     public double sale() { return kind == GEAR ? Defs.lootWorth(level) * .8 * Defs.RARITY_MULT[rarity] : worth; }

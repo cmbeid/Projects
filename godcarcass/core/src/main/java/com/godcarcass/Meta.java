@@ -48,7 +48,7 @@ public final class Meta {
                 h.gold += v;
             } else if (t.kind == Item.GEAR) {
                 note(s, t);
-                if (t.rarity <= s.autoSalvage && t.score() <= wornScore(s, t.gear().slot()) || !stow(s, t)) { h.marrow += t.salvage(); h.salvaged++; }
+                if (t.rarity <= s.autoSalvage && !better(s, t) || !stow(s, t)) { h.marrow += t.salvage(); h.salvaged++; }
                 else h.gear.add(t);
             }
         }
@@ -71,7 +71,33 @@ public final class Meta {
     }
 
     // ---- gear
-    public static double wornScore(Save s, Slot q) { Item w = s.worn[q.ordinal()]; return w == null ? 0 : w.score(); }
+    /** How much better off the looter would be wearing this in place of what is worn there: .1 is 10%, and below 0 is worse. */
+    public static double gain(Save s, Item t) {
+        int q = t.gear().slot().ordinal();
+        Item w = s.worn[q];
+        if (w == t) return 0;
+        double now = Stats.of(s, null).rating();
+        s.worn[q] = t;
+        try { return Stats.of(s, null).rating() / now - 1; } finally { s.worn[q] = w; }
+    }
+
+    public static boolean better(Save s, Item t) { return gain(s, t) > 1e-6; }
+
+    /** The same, to read: "+12%", or "+0.4%" when it is close. */
+    public static String gainText(double v) {
+        double p = v * 100;
+        return (p >= .05 ? "+" : "") + (Math.abs(p) < 10 ? Defs.one(p) : Long.toString(Math.round(p))) + "%";
+    }
+
+    /** Wear whatever helps until nothing in the stash does. One piece can change what another is worth, so go round again. */
+    public static boolean wearBest(Save s) {
+        boolean any = false, again = true;
+        for (int i = 0; i < 20 && again; i++) {
+            again = false;
+            for (Item t : new ArrayList<>(s.stash)) if (better(s, t)) { equip(s, t); any = again = true; }
+        }
+        return any;
+    }
 
     public static void equip(Save s, Item t) {
         int q = t.gear().slot().ordinal();
@@ -86,7 +112,7 @@ public final class Meta {
     public static int salvageAll(Save s, int rarity) {
         int n = 0;
         for (Item t : new ArrayList<>(s.stash))
-            if (!t.locked && t.rarity <= rarity && t.score() <= wornScore(s, t.gear().slot())) { salvage(s, t); n++; }
+            if (!t.locked && t.rarity <= rarity && !better(s, t)) { salvage(s, t); n++; }
         return n;
     }
 

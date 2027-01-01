@@ -72,7 +72,7 @@ public class BalanceBot {
         lastCrew = clock;
         Meta.collect(s);
         while (Meta.claimGoal(s) != null) { }
-        for (Item t : new ArrayList<>(s.stash)) if (t.score() > Meta.wornScore(s, t.gear().slot())) Meta.equip(s, t);
+        Meta.wearBest(s);
         Meta.salvageAll(s, 5);
         for (int k = 0; k < 40; k++) {
             Item low = null;

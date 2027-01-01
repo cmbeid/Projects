@@ -187,7 +187,7 @@ public class Run {
 
     /** Would "Sell spare" take it? All treasure, and gear that is no better than what is worn. Mythic and Divine gear goes one at a time. */
     public boolean spare(Item t) {
-        return t.kind == Item.TREASURE || t.kind == Item.GEAR && !t.locked && t.rarity < 4 && t.score() <= Meta.wornScore(s, t.gear().slot());
+        return t.kind == Item.TREASURE || t.kind == Item.GEAR && !t.locked && t.rarity < 4 && !Meta.better(s, t);
     }
 
     /** What the whole lot would fetch, priced while like still touches like. */

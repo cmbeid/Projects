@@ -42,7 +42,7 @@ class RunView {
     private float haulT;
     int gridX, gridY, trayY, slashN;
     private float trayScroll;
-    private Item tapped;                       // and when, for double taps
+    private Item noRoom, tapped;                       // and when, for double taps
     private long tappedAt, fullUntil;
 
     RunView(Godcarcass a) { this.a = a; g = a.g; ui = a.ui; }
@@ -329,10 +329,10 @@ class RunView {
     private void compareCard() {
         if (run.phase != Phase.LOOT || walk > 0 || haul != null || sel == null || sel.kind != Item.GEAR || drag != null && ui.moved) return;
         Item w = a.save.worn[sel.gear().slot().ordinal()];
-        int x = X + 6, cw = CW - 12, h = Compare.height(g, sel, w, cw - 24) + 20;
+        int x = X + 6, cw = CW - 12, h = Compare.height(g, a.save, sel, w, cw - 24) + 20;
         int y = Math.max(g.top + 2, sceneH - h - 3);
         g.patch("panel_gold", x, y, cw, h);
-        Compare.draw(g, sel, w, "This", x + 12, y + 11, cw - 24);
+        Compare.draw(g, a.save, sel, w, "This", x + 12, y + 11, cw - 24);
         if (ui.hit(x, y, cw, h) && ui.py < panelY) { sel = null; a.au.play("tap", .6f, 1.2f); }
     }
 
@@ -633,7 +633,7 @@ class RunView {
         sel = null;
         if (run.bag.items.contains(d)) toGround(d);
         else if (run.bag.autoPlace(d)) { run.ground.remove(d); a.au.play("drop"); }
-        else { sel = d; a.au.play("deny"); fullUntil = TimeUtils.millis() + 1500; return; }
+        else { sel = noRoom = d; a.au.play("deny"); fullUntil = TimeUtils.millis() + 1500; return; }
         run.snapshotDirty = true;
     }
 
@@ -718,10 +718,9 @@ class RunView {
             int k = run.bag.links(sel);
             s = Defs.num(run.bag.value(sel) * run.st.worth) + " gold, " + Defs.MATERIAL[Bag.mat(sel)] + (k > 0 ? "  +" + k * 10 + "%" : "");
         } else if (sel.kind == Item.GEAR) {
-            double w = Meta.wornScore(a.save, sel.gear().slot()), q = sel.score();
-            s = "Level " + sel.level + "  " + (w == 0 ? "nothing worn" : (q >= w ? "+" : "") + Math.round((q / w - 1) * 100) + "% vs worn");
+            s = "Level " + sel.level + "  " + (a.save.worn[sel.gear().slot().ordinal()] == null ? "nothing worn" : Meta.gainText(Meta.gain(a.save, sel)) + " vs worn");
         } else s = Defs.USE_TEXT[sel.id];
-        boolean two = sel.kind != Item.TREASURE, full = TimeUtils.millis() < fullUntil && run.ground.contains(sel);
+        boolean two = sel.kind != Item.TREASURE, full = sel == noRoom && TimeUtils.millis() < fullUntil && run.ground.contains(sel);
         boolean auto = sel.kind == Item.USE && sel.id == 0 && a.save.up[Defs.U_AUTO] > 0;
         if (full) g.text(g.small, "No room in the bag", X + 10, y + 19, RED, Align.left);
         else if (auto) {

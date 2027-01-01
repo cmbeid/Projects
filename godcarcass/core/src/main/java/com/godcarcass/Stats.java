@@ -74,6 +74,17 @@ public class Stats {
     /** Average damage per second against something unarmored, for the character sheet. */
     public double dps() { return damage * speed * (1 + crit / 100 * (critDmg - 1)); }
 
+    /**
+     * One number for the whole looter: hitting, surviving and what comes home. Only ratios of it mean anything.
+     * Every part only ever grows with its stat, so gear that is worse in every line can never come out ahead.
+     */
+    public double rating() {
+        double v = dps() * (life + 3.5 * armor) * (1 + 6 * steal);
+        v *= Math.pow(1 + luck, .8) * Math.pow(worth, .7) * Math.pow(xp, .5) * Math.pow(haste, .5) * Math.pow(wake, -.7) * Math.pow(skillDmg, .3);
+        for (Power p : Power.values()) if (has(p) && p != Power.GLASS && p != Power.GREED && p != Power.TIDE) v *= 1.15;      // those three are in the numbers already
+        return v;
+    }
+
     /** Share of a blow that armor turns aside, for a blow of this size. */
     public double block(double hit) { return Math.min(.75, armor / (armor + hit * 2.4)); }
 }

@@ -39,7 +39,7 @@ public class Monkey extends Godcarcass {
                 save.unlocked = Math.max(save.unlocked, Math.min(6, 2 + k));
                 save.zone = r.nextInt(save.unlocked);
                 for (int z = 0; z < 6; z++) save.bossThisLife[z] |= z <= k;
-                for (int j = 0; j < 12; j++) { Item q = Item.gear(r, 14 * k + 14, 3 + r.nextInt(3)); if (q.score() > Meta.wornScore(save, q.gear().slot())) save.worn[q.gear().slot().ordinal()] = q; }
+                for (int j = 0; j < 12; j++) { Item q = Item.gear(r, 14 * k + 14, 3 + r.nextInt(3)); if (Meta.better(save, q)) save.worn[q.gear().slot().ordinal()] = q; }
             }
             if (screen == Screen.RUN && run.haul == null && run.run.phase == Run.Phase.FIGHT && r.nextInt(5) > 0) { step(.05f); check(); continue; }
             switch (phase) {

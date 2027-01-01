@@ -99,7 +99,7 @@ class CampView {
     }
 
     private boolean usable(int u) { return u != Defs.U_CREW && u != Defs.U_NIGHT || a.save.bossKills[0] > 0; }
-    private boolean better() { for (Item i : a.save.stash) if (i.score() > Meta.wornScore(a.save, i.gear().slot()) * 1.001) return true; return false; }
+    private boolean better() { for (Item i : a.save.stash) if (Meta.better(a.save, i)) return true; return false; }
 
     // ---------------------------------------------------------------- the view outside
     private void scene(int h) {
@@ -237,9 +237,7 @@ class CampView {
         y += 64;
         g.text(g.small, "Stash " + s.stash.size() + " / " + Meta.STASH, X + 10, y + 7, DIM, Align.left);
         if (ui.button("Wear best", X + CW - 226, y, 72, 24)) {
-            boolean any = false;
-            for (Item i : new ArrayList<>(s.stash)) if (i.score() > Meta.wornScore(s, i.gear().slot())) { Meta.equip(s, i); any = true; }
-            if (any) pay("equip", g.W / 2f, bodyY + 50, GOLD); else a.au.play("deny");
+            if (Meta.wearBest(s)) pay("equip", g.W / 2f, bodyY + 50, GOLD); else a.au.play("deny");
         }
         String[] srt = {"Newest", "Power", "Rarity"};
         if (ui.button(srt[stashSort], X + CW - 151, y, 60, 24)) stashSort = (stashSort + 1) % 3;
@@ -247,7 +245,7 @@ class CampView {
         y += 29;
         ArrayList<Item> l = new ArrayList<>(s.stash);
         if (stashSort == 0) java.util.Collections.reverse(l);
-        else if (stashSort == 1) l.sort(Comparator.comparingDouble((Item i) -> -i.score()));
+        else if (stashSort == 1) l.sort(Comparator.comparingDouble((Item i) -> -Meta.gain(s, i)));
         else l.sort(Comparator.comparingDouble((Item i) -> -i.rarity * 1e6 - i.level));
         int cols = (CW - 14) / 44, h = bodyY + bodyH - y, m = (CW - cols * 44) / 2;
         int rows = Math.max(1, (l.size() + cols - 1) / cols);
@@ -257,7 +255,7 @@ class CampView {
             float x = X + m + i % cols * 44, yy = y + 2 + i / cols * 44 - o;
             Item it = l.get(i);
             thumb(it, x, yy, 41, it == pick);
-            if (it.score() > Meta.wornScore(s, it.gear().slot()) * 1.001) { g.rect(x + 32, yy + 4, 5, 2, GREEN, 1); g.rect(x + 33, yy + 3, 3, 1, GREEN, 1); g.rect(x + 34, yy + 6, 1, 3, GREEN, 1); }
+            if (Meta.better(s, it)) { g.rect(x + 32, yy + 4, 5, 2, GREEN, 1); g.rect(x + 33, yy + 3, 3, 1, GREEN, 1); g.rect(x + 34, yy + 6, 1, 3, GREEN, 1); }
             if (ui.hit(x, yy, 41, 41)) { pick = it; a.au.play("tap"); }
         }
         ui.scrollEnd();
@@ -272,7 +270,7 @@ class CampView {
         g.para(g.small, "Everything up to a rarity, except locked pieces and upgrades to what you wear.", X + 34, y + 34, CW - 68, DIM, Align.center);
         for (int i = 0; i < 4; i++) {
             int n = 0;
-            for (Item it : s.stash) if (!it.locked && it.rarity <= i && it.score() <= Meta.wornScore(s, it.gear().slot())) n++;
+            for (Item it : s.stash) if (!it.locked && it.rarity <= i && !Meta.better(s, it)) n++;
             if (ui.button("btn", "Up to " + Defs.RARITY[i] + "  (" + n + ")", X + 40, y + 70 + i * 27, CW - 80, 25, n > 0)) { double b = s.marrow; Meta.salvageAll(s, i); pay("spike", g.W / 2f, y + 80, 0xf2a085); fx.text("+" + Defs.num(s.marrow - b) + " marrow", g.W / 2f, y - 10, 0xf2a085, true); modal = null; }
         }
         if (ui.button("Close", g.W / 2f - 45, y + h - 34, 90, 26)) modal = null;
@@ -285,10 +283,10 @@ class CampView {
         Defs.Gear d = it.gear();
         boolean worn = s.worn[d.slot().ordinal()] == it;
         Item w = worn ? null : s.worn[d.slot().ordinal()];
-        int cmp = w == null ? 0 : Compare.height(g, it, w, CW - 48);
+        int cmp = w == null ? 0 : Compare.height(g, s, it, w, CW - 48);
         int h = w != null ? cmp + 126 : 217 + it.affix.length * 15 + (it.power >= 0 ? 30 : 0), y = Math.max(g.top + 8, (g.H - h) / 2);
         g.patch("panel_gold", X + 12, y, CW - 24, h);
-        if (w != null) Compare.draw(g, it, w, "This", X + 24, y + 14, CW - 48);
+        if (w != null) Compare.draw(g, s, it, w, "This", X + 24, y + 14, CW - 48);
         else {
             int c = Defs.RARITY_RGB[it.rarity];
             thumb(it, X + 24, y + 14, 48, false);
