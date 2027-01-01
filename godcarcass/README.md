@@ -10,7 +10,7 @@ place in the bag, which door to take next, and when to climb out.
 
 - **The descent.** Six places inside the body, each with four creatures, a boss at chamber 10, and
   its own music. After each chamber you choose between two or three doors: a fight, an elite, a
-  cache, a healing pool, a shrine, a fence who buys treasure on the spot, or the boss.
+  cache, a healing pool, a shrine, a fence who buys treasure and gear on the spot, or the boss.
 - **The bag.** Loot has a shape and has to be packed. Matching materials that touch are worth 10%
   more each. **Pack for me** does a decent job if you'd rather not.
 - **The Wake.** Every chamber stirs the body. More Wake means better loot and worse company. Past

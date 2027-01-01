@@ -94,6 +94,7 @@ class RulesTest {
         Run back = new Run(q, q.run, 3);
         assertEquals(Run.Phase.LOOT, back.phase);
         assertEquals(run.chamber, back.chamber);
+        assertEquals(Defs.Room.CACHE, back.room);
         assertEquals(run.bag.total(), back.bag.total(), 1e-6);
         assertEquals(run.ground.size(), back.ground.size());
     }
@@ -150,6 +151,34 @@ class RulesTest {
         assertTrue(v > 0);
         assertEquals(v, s.gold, 1e-9);
         assertEquals(0, run.sellHere(), 1e-9);
+    }
+
+    private static Item coat(int level, int rarity) {
+        Item t = new Item();
+        t.kind = Item.GEAR;
+        for (int i = 0; i < Defs.GEARS.length; i++) if (Defs.GEARS[i].slot() == Defs.Slot.COAT) t.id = i;
+        t.level = level;
+        t.rarity = rarity;
+        return t;
+    }
+
+    @Test void theFenceBuysSpareGear() {
+        Save s = new Save();
+        s.worn[Defs.Slot.COAT.ordinal()] = coat(10, 2);
+        Run run = new Run(s, 0, 1);
+        run.bag = new Bag(9, 9, 0, 0);
+        Item junk = coat(5, 1), better = coat(20, 2), mythic = coat(1, 4), bandage = Item.use(0);
+        for (Item t : List.of(junk, better, mythic, bandage)) assertTrue(run.bag.autoPlace(t));
+        double want = run.fencePrice(junk), v = run.sellHere();
+        assertTrue(v > 0);
+        assertEquals(want, v, 1e-9);
+        assertFalse(run.bag.items.contains(junk));
+        assertTrue(run.bag.items.containsAll(List.of(better, mythic, bandage)), "upgrades, Mythics and supplies stay");
+        assertEquals(0, run.sellHere(bandage), 1e-9);
+        double w = run.sellHere(mythic);
+        assertTrue(w > 0);
+        assertEquals(v + w, s.gold, 1e-9);
+        assertEquals(0, run.sellHere(mythic), 1e-9, "sold once is sold");
     }
 
     @Test void comparisonShowsBothSides() {

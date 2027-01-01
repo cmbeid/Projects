@@ -100,7 +100,11 @@ public class Tour extends Godcarcass {
         shot("loot");
         run.revealN = 9;
         q.room = Defs.Room.MERCHANT;
-        run.sel = q.bag.items.get(0);
+        for (int i = 0; i < 2; i++) q.bag.autoPlace(Item.gear(r, 9 + 30 * i, 2));
+        run.sel = null;
+        run(.3f);
+        shot("fence");
+        run.sel = q.bag.items.get(q.bag.items.size() - 1);
         run(1);
         shot("merchant");
         for (int i = 0; i < 3; i++) {      // plain, weapon against weapon, and the longest card there is

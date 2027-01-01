@@ -239,7 +239,7 @@ public final class Defs {
     }
 
     public static final String[] ROOM_TEXT = {"Something lives here. It has pockets.", "Bigger, meaner, richer. Rare loot or better.", "No guard. Lifting the lid makes a lot of noise.",
-        "Kneel, and choose one of three boons.", "Clean ichor. Restores 45% of your life.", "Buys what you carry at 75%, right here, risk over.", "The thing that runs this place."};
+        "Kneel, and choose one of three boons.", "Clean ichor. Restores 45% of your life.", "Buys loot and gear at 75%, right here, risk over.", "The thing that runs this place."};
 
     static double lvl(double base, double g, double L) { return base * Math.pow(g, L); }
     public static double monsterHp(double L) { return lvl(32, 1.18, L); }

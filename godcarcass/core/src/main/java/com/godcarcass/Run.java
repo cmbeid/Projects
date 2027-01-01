@@ -27,7 +27,7 @@ public class Run {
 
     /** What is written to disk between chambers, so a killed app never costs a haul. */
     public static class Snapshot {
-        public int zone, chamber;
+        public int zone, chamber, room;
         public double hp, wake;
         public Bag bag;
         public ArrayList<Item> ground = new ArrayList<>();
@@ -82,6 +82,7 @@ public class Run {
         for (int b : q.boons) boons.add(Boon.values()[b]);
         st = Stats.of(s, boons);
         chamber = q.chamber;
+        room = Room.values()[q.room];
         hp = Math.min(q.hp, st.life);
         wake = q.wake;
         bag = q.bag;
@@ -100,6 +101,7 @@ public class Run {
         Snapshot q = new Snapshot();
         q.zone = zone;
         q.chamber = chamber;
+        q.room = room.ordinal();
         q.hp = hp;
         q.wake = wake;
         q.bag = bag;
@@ -177,14 +179,41 @@ public class Run {
         clear();
     }
 
-    /** The fence pays three quarters for treasure, but it is gold you can't lose. */
-    public double sellHere() {
+    /** The fence pays three quarters, but it is gold you can't lose. Supplies aren't for sale. */
+    public double fencePrice(Item t) {
+        if (t.kind == Item.USE) return 0;
+        return Math.floor(bag.value(t) * .75 * (t.kind == Item.TREASURE ? st.worth : 1));
+    }
+
+    /** Would "Sell spare" take it? All treasure, and gear that is no better than what is worn. Mythic and Divine gear goes one at a time. */
+    public boolean spare(Item t) {
+        return t.kind == Item.TREASURE || t.kind == Item.GEAR && !t.locked && t.rarity < 4 && t.score() <= Meta.wornScore(s, t.gear().slot());
+    }
+
+    /** What the whole lot would fetch, priced while like still touches like. */
+    public double fenceTotal() {
         double v = 0;
-        for (Item t : new ArrayList<>(bag.items))
-            if (t.kind == Item.TREASURE) v += bag.value(t);
-        for (Item t : new ArrayList<>(bag.items))
-            if (t.kind == Item.TREASURE) { Meta.note(s, t); bag.remove(t); }
-        v = Math.floor(v * .75 * st.worth);
+        for (Item t : bag.items) if (spare(t)) v += fencePrice(t);
+        return v;
+    }
+
+    public double sellHere() {
+        double v = fenceTotal();
+        for (Item t : new ArrayList<>(bag.items)) if (spare(t)) { Meta.note(s, t); bag.remove(t); }
+        return paid(v);
+    }
+
+    /** Sell one thing, from the bag or off the ground. */
+    public double sellHere(Item t) {
+        double v = fencePrice(t);
+        if (v <= 0 || !bag.items.contains(t) && !ground.contains(t)) return 0;
+        Meta.note(s, t);
+        bag.remove(t);
+        ground.remove(t);
+        return paid(v);
+    }
+
+    private double paid(double v) {
         soldHere += v;
         Meta.earn(s, v);
         return v;

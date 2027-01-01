@@ -672,7 +672,7 @@ class RunView {
         if (sel != null && !run.bag.items.contains(sel) && !run.ground.contains(sel)) sel = null;
         if (sel == null) {
             String s = run.phase == Phase.FIGHT ? a.save.parries < 3 ? "When the ring turns gold, press Brace to parry." : ""
-                : run.room == Room.MERCHANT ? "The fence takes treasure here and now, at 75%." : a.save.runs < 4 ? HINT[run.chamber % 4] : "";
+                : run.room == Room.MERCHANT ? "The fence pays 75%. Your best finds are kept: tap one to sell it anyway." : a.save.runs < 4 ? HINT[run.chamber % 4] : "";
             g.para(g.small, s, X + 14, y + 4, CW - 28, DIM, Align.center);
             return;
         }
@@ -691,7 +691,22 @@ class RunView {
         else g.text(g.small, s, X + 10, y + 19, sel.kind == Item.TREASURE ? GOLD : s.contains("+") ? GREEN : DIM, Align.left);
         if (sel.kind == Item.USE && ui.button("btn_gold", "Use", X + CW - 58, y + 5, 50, 26, true)) { Item u = sel; act(() -> { if (run.useItem(u)) sel = null; else a.au.play("deny"); }); }
         if (sel != null && sel.kind == Item.GEAR && ui.button("btn_gold", "Wear", X + CW - 58, y + 5, 50, 26, true)) wear(sel);
-        if (sel != null && sel.kind != Item.USE && run.bag.items.contains(sel) && ui.button("Turn", X + CW - (two ? 112 : 58), y + 5, 50, 26)) turn(sel);
+        float bx = X + CW - (two ? 112 : 58);
+        if (sel != null && sel.kind != Item.USE && run.bag.items.contains(sel)) {
+            if (ui.button("Turn", bx, y + 5, 50, 26)) turn(sel);
+            bx -= 54;
+        }
+        if (sel != null && sel.kind != Item.USE && run.room == Room.MERCHANT && run.phase == Phase.LOOT
+            && ui.button("btn_gold", "Sell " + Defs.num(run.fencePrice(sel)), bx - 16, y + 5, 66, 26, true)) sold(run.sellHere(sel));
+    }
+
+    private void sold(double v) {
+        a.au.play("sell");
+        fx.coins(g.W / 2f, sceneH - 40, 30);
+        fx.text("+" + Defs.num(v) + " gold", g.W / 2f, sceneH - 70, GOLD, true);
+        sel = null;
+        a.save.run = a.copy(run.snapshot());
+        a.store();
     }
 
     private void turn(Item it) {
@@ -810,15 +825,8 @@ class RunView {
                 run.snapshotDirty = true;
             }
             if (run.room == Room.MERCHANT) {
-                if (ui.button("btn_gold", "Sell loot", X + 14 + w, y, w, 28, run.bag.total() > 0)) {
-                    double v = run.sellHere();
-                    a.au.play("sell");
-                    fx.coins(g.W / 2f, sceneH - 40, 30);
-                    fx.text("+" + Defs.num(v) + " gold", g.W / 2f, sceneH - 70, GOLD, true);
-                    sel = null;
-                    a.save.run = a.copy(run.snapshot());
-                    a.store();
-                }
+                double all = run.fenceTotal();
+                if (ui.button("btn_gold", all > 0 ? "Sell spare: " + Defs.num(all) : "Nothing spare", X + 14 + w, y, w, 28, all > 0)) sold(run.sellHere());
             } else g.text(g.small, "+" + Defs.num(run.xpGained) + " xp", X + 14 + w * 1.5f, y + 9, MUTE, Align.center);
             boolean chase = run.wake >= 60;
             if (ui.button(chase ? "btn_red" : "btn_gold", confirmOut ? "Sure?" : "Climb out", X + 20 + 2 * w, y, w, 28, true)) {
