@@ -7,8 +7,8 @@ android {
         applicationId 'com.godcarcass.android'
         minSdk 24
         targetSdk 35
-        versionCode 7
-        versionName '1.4'
+        versionCode 8
+        versionName '1.4.1'
     }
     sourceSets.main { assets.srcDirs = [rootProject.file('assets')]; jniLibs.srcDirs = ['libs'] }
     compileOptions { sourceCompatibility 17; targetCompatibility 17 }

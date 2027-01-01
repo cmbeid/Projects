@@ -23,6 +23,7 @@ public class Run {
         public Item stolen;
         public double heavyEvery = 4;
         public boolean boss() { return index == 4; }
+        public boolean forged() { return boss() && zone == 3; }        // the Foundry Mother
     }
 
     /** What is written to disk between chambers, so a killed app never costs a haul. */
@@ -121,6 +122,8 @@ public class Run {
     void ev(Ev t, int who, double a) { events.add(new Event(t, who, a, null)); }
     void ev(Ev t, int who, double a, String x) { events.add(new Event(t, who, a, x)); }
 
+    /** How long the Foundry Mother stays open after a parry. Her heavy blows come a little faster than this. */
+    public static final double PLATE_TIME = 12;
     public static final int ZONE_STEP = 13, BEAT_STEP = 3;
 
     /** Difficulty: each zone starts a step above the last one's boss, and keeps climbing past its own. */
@@ -255,7 +258,7 @@ public class Run {
         f.period = f.def.period();
         f.timer = f.period * (.7 + r.nextDouble() * .5);
         f.heavyEvery = f.def.trait() == Trait.BRUTE ? 2 : f.boss() ? (zone == 4 ? 3 : 4) : 4;
-        f.plated = f.boss() && zone == 3;
+        f.plated = f.forged();
         return f;
     }
 
@@ -331,7 +334,10 @@ public class Run {
             s.parries++;
             ev(Ev.PARRY, i, 0);
             f.stun = f.boss() ? 1.6 : 2.4;
-            if (f.plated) { f.plated = false; ev(Ev.SAY, i, 0, "The plates crack!"); }
+            if (f.forged()) {          // every parry buys the full time, so parrying them all keeps her open
+                f.ability = PLATE_TIME;
+                if (f.plated) { f.plated = false; ev(Ev.SAY, i, 0, "The plates crack! Hit her now."); }
+            }
             if (st.has(Power.MEND)) heal(st.life * .15);
             hurt(f, i, st.damage * 2.5, false, true);
             return;
@@ -373,7 +379,7 @@ public class Run {
                     ev(Ev.STEAL_ITEM, i, 0, "It swallows your " + best.title() + "!");
                 } else { f.hp = Math.min(f.max, f.hp + f.max * .04); ev(Ev.SAY, i, 0, "It chews on itself and heals."); }
             }
-            case 3 -> { f.ability = 14; if (!f.plated) { f.plated = true; ev(Ev.SAY, i, 0, "She hammers her plates shut."); } }
+            case 3 -> { f.ability = PLATE_TIME; if (!f.plated) { f.plated = true; ev(Ev.SAY, i, 0, "She hammers her plates shut."); } }
             case 4 -> { f.ability = 9; f.wind = f.windMax = .85; ev(Ev.WARN, i, f.wind); }
             default -> {
                 f.ability = 10;
@@ -405,8 +411,8 @@ public class Run {
     private void hurt(Foe f, int i, double d, boolean crit, boolean skill) {
         d *= .9 + r.nextDouble() * .2;
         if (skill) d *= st.skillDmg;
-        if (f.def.trait() == Trait.ARMORED) d *= skill ? 1.2 : .72;
-        if (f.plated) d *= .4;
+        if (f.forged()) d *= (f.plated ? .35 : 1) * (skill ? 1.2 : 1);      // her plates are all the armor she has
+        else if (f.def.trait() == Trait.ARMORED) d *= skill ? 1.2 : .72;
         f.hp -= d;
         ev(crit ? Ev.CRIT : Ev.HIT, i, d);
         if (st.steal > 0) hp = Math.min(st.life, hp + Math.min(d, f.max * .2) * st.steal);

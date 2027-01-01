@@ -65,7 +65,7 @@ public final class Defs {
         new Monster("The Ossuary", 6.2, 1.35, 2.1, Trait.NONE, "Raises the dead around it."),
         new Monster("The Last Breath", 6.6, 1.3, 1.9, Trait.SCREAM, "Its sighs quicken the Wake."),
         new Monster("The Hunger", 7.6, 1.45, 2.2, Trait.LEECH, "Eats out of your bag."),
-        new Monster("The Foundry Mother", 8.0, 1.5, 2.4, Trait.ARMORED, "Plated until you parry her."),
+        new Monster("The Foundry Mother", 8.0, 1.5, 2.4, Trait.ARMORED, "Plated until you parry. Each parry keeps her open longer."),
         new Monster("The Unstopped Heart", 8.6, 1.4, 1.6, Trait.NONE, "Every third beat is a blow."),
         new Monster("The Dreaming Mind", 9.4, 1.5, 1.8, Trait.EVASIVE, "Makes you forget your skills.")};
     public static final String[] BOSS_LINE = {

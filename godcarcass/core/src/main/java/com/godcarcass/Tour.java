@@ -131,6 +131,7 @@ public class Tour extends Godcarcass {
             run.start(q);
             run(1.5f);
             shot("boss_" + Defs.ZONE_KEY[z]);
+            if (z == 3) { Run.Foe f = run.run.foes.get(0); f.plated = false; f.ability = 11.5; run(.1f); shot("boss_open"); }
         }
         Run q = new Run(save, 2, 9);
         q.enter(Defs.Room.SHRINE);

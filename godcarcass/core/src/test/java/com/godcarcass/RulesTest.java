@@ -288,6 +288,40 @@ class RulesTest {
         assertTrue(n > 8, "found " + n);
     }
 
+    /** Seconds of a minute with the Foundry Mother that she spends open, parrying all her heavy blows but the one numbered skip. */
+    private static double openTime(int seed, int skip, int[] cracks) {
+        Save s = new Save();
+        Run run = new Run(s, 3, seed);
+        run.chamber = 9;
+        run.enter(Defs.Room.BOSS);
+        Run.Foe f = run.foes.get(0);
+        f.hp = f.max = 1e15;
+        double open = 0;
+        int blow = 0;
+        boolean was = true;
+        for (int i = 0; i < 3000; i++) {
+            run.st.life = run.hp = 1e12;
+            run.update(.02);
+            for (Run.Event e : run.events) if (e.type() == Run.Ev.WARN) blow++;
+            run.events.clear();
+            if (f.wind > 0 && f.wind < .25 && blow != skip) run.use(0);
+            if (!f.plated) open += .02;
+            if (was && !f.plated) cracks[0]++;
+            was = f.plated;
+        }
+        return open;
+    }
+
+    @Test void parryingKeepsTheFoundryMotherOpen() {
+        for (int seed = 0; seed < 20; seed++) {
+            int[] c = {0}, d = {0};
+            assertTrue(openTime(seed, -1, c) > 42, "parry everything and she stays open");
+            assertEquals(1, c[0], "cracked once, and never shut again");
+            openTime(seed, 2, d);
+            assertEquals(2, d[0], "miss one and the plates close");
+        }
+    }
+
     @Test void wearBestLeavesNothingBetterBehind() {
         Random r = new Random(8);
         for (int n = 0; n < 30; n++) {

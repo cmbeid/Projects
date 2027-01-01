@@ -427,7 +427,7 @@ class RunView {
         if (f != null && f.boss() && walk <= 0) {
             V v = vs.get(f);
             int y = hy + 34;
-            g.text(g.small, f.def.name() + (f.plated ? "  (plated)" : ""), g.W / 2f, y, 0xffd0b0, Align.center);
+            g.text(g.small, f.def.name() + (!f.forged() ? "" : f.plated ? "  (plated: parry!)" : "  (open: " + (int) Math.ceil(Math.max(0, f.ability)) + ")"), g.W / 2f, y, 0xffd0b0, Align.center);
             g.bar(X + 30, y + 13, CW - 60, 12, v == null ? 0 : v.shown / f.max, f.enraged ? 0xff6a3a : 0xc8243a);
             if (v != null) warn(v, gy - 150);
         }
