@@ -444,10 +444,12 @@ public class Run {
         }
     }
 
-    public void heal(double a) {
+    public void heal(double a) { heal(a, ""); }
+
+    private void heal(double a, String from) {
         if (a <= 0) return;
         hp = Math.min(st.life, hp + a);
-        ev(Ev.HEAL, 0, a);
+        ev(Ev.HEAL, 0, a, from);
     }
 
     private void death() {
@@ -490,6 +492,10 @@ public class Run {
     private void autoSkills() {
         Foe f = front();
         if (f == null) return;
+        if (hp < st.life * .35) {           // in trouble: Bloodlet comes back, a poultice doesn't
+            for (int k : s.skills) if (k == 2 && canUse(k)) { use(k); return; }
+            if (s.autoHeal) for (Item t : bag.items) if (t.kind == Item.USE && t.id == 0) { useItem(t); return; }
+        }
         for (int k : s.skills) {
             if (k <= 0 || !canUse(k)) continue;
             if (k == 2 && hp > st.life * .62) continue;
@@ -500,7 +506,7 @@ public class Run {
 
     public boolean useItem(Item t) {
         if (t.kind != Item.USE || phase == Phase.DEAD || phase == Phase.OUT) return false;
-        if (t.id == 0) { if (hp >= st.life) return false; heal(st.life * .4); }
+        if (t.id == 0) { if (hp >= st.life) return false; heal(st.life * .4, "Poultice "); }
         else if (t.id == 1) { if (wake <= 0) return false; addWake(-20); if (wake < 0) wake = 0; ev(Ev.HEAL, 1, 0); }
         else { if (phase != Phase.FIGHT) return false; for (Foe f : foes) { f.stun = Math.max(f.stun, 4); f.wind = -1; } ev(Ev.SKILL, 3, 0); }
         bag.remove(t);

@@ -162,6 +162,36 @@ class RulesTest {
         return t;
     }
 
+    /** Life after one tick at this share of it, with one poultice and one censer in the bag. */
+    private static Run hurt(double share, boolean auto, boolean autoHeal, int... skills) {
+        Save s = new Save();
+        s.level = 30;
+        s.up[Defs.U_AUTO] = 1;
+        s.auto = auto;
+        s.autoHeal = autoHeal;
+        s.skills = skills;
+        Run run = new Run(s, 0, 1);
+        run.bag = new Bag(5, 3, 0, 0);
+        run.bag.autoPlace(Item.use(0));
+        run.bag.autoPlace(Item.use(1));
+        run.hp = run.st.life * share;
+        run.update(.01);
+        return run;
+    }
+
+    @Test void autoDrinksPoulticesOnlyInNeed() {
+        Run low = hurt(.3, true, true, 1, 3, 4);
+        assertEquals(1, low.bag.items.size());
+        assertEquals(1, low.bag.items.get(0).id, "the censer is left alone");
+        assertTrue(low.hp > low.st.life * .6);
+        assertEquals(2, hurt(.4, true, true, 1, 3, 4).bag.items.size(), "not hurt enough");
+        assertEquals(2, hurt(.3, true, false, 1, 3, 4).bag.items.size(), "switched off");
+        assertEquals(2, hurt(.3, false, true, 1, 3, 4).bag.items.size(), "auto is off");
+        Run blood = hurt(.3, true, true, 1, 2, 3);
+        assertEquals(2, blood.bag.items.size(), "Bloodlet goes first");
+        assertTrue(blood.cd[2] > 0);
+    }
+
     @Test void theFenceBuysSpareGear() {
         Save s = new Save();
         s.worn[Defs.Slot.COAT.ordinal()] = coat(10, 2);

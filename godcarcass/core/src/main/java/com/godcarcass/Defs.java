@@ -184,7 +184,7 @@ public final class Defs {
         new Upgrade("cols", "Wider Bag", "bag", 3, 250, 9, "+1 bag column"),
         new Upgrade("rows", "Deeper Bag", "bag", 2, 900, 26, "+1 bag row"),
         new Upgrade("safe", "Reliquary Lining", "lock", 4, 300, 8, "More gold-lined cells. What fits inside survives your death"),
-        new Upgrade("auto", "Muscle Memory", "gear", 1, 1200, 1, "Unlocks AUTO: skills fire on their own"),
+        new Upgrade("auto", "Muscle Memory", "gear", 1, 1200, 1, "Unlocks AUTO: uses skills and poultices for you"),
         new Upgrade("insure", "Grave Insurance", "cache", 8, 260, 1.9, "-5% chance to lose each item on death"),
         new Upgrade("supply", "Packed Lunch", "merchant", 3, 500, 7, "+1 poultice or censer at the start of each descent"),
         new Upgrade("crew", "Bunkhouse", "crew", 5, 600, 6.5, "+1 place for a hired looter"),

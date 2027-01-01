@@ -15,6 +15,8 @@ place in the bag, which door to take next, and when to climb out.
   more each. **Pack for me** does a decent job if you'd rather not.
 - **The Wake.** Every chamber stirs the body. More Wake means better loot and worse company. Past
   60 something chases you on the way out; at 100 everything is elite.
+- **Moving loot.** Drag it, or double tap to send it between the bag and the ground.
+- **Auto.** Bought at camp. It uses skills when ready and drinks a poultice in a fight below 35% life.
 - **Comparing gear.** Tap a piece of gear between fights, or in the stash at camp, to see it side by side
   with what you are wearing.
 - **Death.** You lose part of the bag, never your gear. Whatever lies wholly on gold cells is safe.

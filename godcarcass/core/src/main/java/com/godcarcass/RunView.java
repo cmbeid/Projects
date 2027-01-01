@@ -3,6 +3,7 @@ package com.godcarcass;
 import static com.godcarcass.Gfx.*;
 
 import com.badlogic.gdx.utils.Align;
+import com.badlogic.gdx.utils.TimeUtils;
 import com.godcarcass.Defs.*;
 import com.godcarcass.Run.*;
 import java.util.ArrayList;
@@ -39,8 +40,10 @@ class RunView {
     private int sceneH, panelY, X, CW;
     Meta.Haul haul;
     private float haulT;
-    private int gridX, gridY, trayY, slashN;
+    int gridX, gridY, trayY, slashN;
     private float trayScroll;
+    private Item tapped;                       // and when, for double taps
+    private long tappedAt, fullUntil;
 
     RunView(Godcarcass a) { this.a = a; g = a.g; ui = a.ui; }
 
@@ -224,7 +227,7 @@ class RunView {
                     else fx.coins(vx, vy, 4);
                 }
                 case SKILL -> skill(e.who(), hx, hy);
-                case HEAL -> { a.au.play("heal", .8f, 1); for (int i = 0; i < 10; i++) fx.ember(hx + fx.r.nextInt(36) - 18, hy + 20, e.who() == 1 ? TEAL : GREEN); if (e.amount() > 0) fx.text("+" + Defs.num(e.amount()), hx, hy - 30, GREEN, false); }
+                case HEAL -> { a.au.play("heal", .8f, 1); for (int i = 0; i < 10; i++) fx.ember(hx + fx.r.nextInt(36) - 18, hy + 20, e.who() == 1 ? TEAL : GREEN); if (e.amount() > 0) fx.text((e.text() == null ? "" : e.text()) + "+" + Defs.num(e.amount()), hx, hy - 30, GREEN, false); }
                 case STIR -> {
                     a.au.play("stir");
                     a.au.duck(1.4f);
@@ -576,19 +579,31 @@ class RunView {
                 for (int i = 0; i < Math.min(run.ground.size(), (int) revealN); i++) {
                     Item o = run.ground.get(i);
                     if (ui.px >= x && ui.px < x + o.w() * 36) { it = o; grabX = ui.px - x; grabY = ui.py - trayY - (72 - o.h() * 36) / 2f - 2; }
-                    x += o.w() * 36 + 8;
+                    x += o.w() * 36 + trayGap();
                 }
                 fromBag = false;
             }
             if (it != null) { drag = it; ox = it.x; oy = it.y; orot = it.rot; }
         }
+        if (drag != null && !b.items.contains(drag) && !run.ground.contains(drag)) drag = null;      // used up while it was held
         if (drag == null) return;
         if (!ui.down && !ui.released) { letGo(); return; }
         if (ui.secondTap) turnDrag();
         if (ui.moved && ui.down && sel != drag) { sel = drag; a.au.play("pickup"); }
         if (ui.released) {
             Item d = drag;
-            if (!ui.moved) { d.rot = orot; sel = sel == d ? null : d; a.au.play("tap", .6f, 1.2f); drag = null; return; }
+            if (!ui.moved) {
+                d.rot = orot;
+                drag = null;
+                long now = TimeUtils.millis();
+                boolean twice = d == tapped && now - tappedAt < 400 && run.phase == Phase.LOOT;
+                tapped = twice ? null : d;
+                tappedAt = now;
+                if (twice) { across(d); return; }
+                sel = sel == d ? null : d;
+                a.au.play("tap", .6f, 1.2f);
+                return;
+            }
             int[] c = target();
             drag = null;
             if (c != null && c[3] == 1) {
@@ -599,14 +614,27 @@ class RunView {
                 a.au.play("drop");
                 if (b.links(d) > 0) { a.au.play("coin", .5f, 1.1f); fx.burst(gridX + (d.x + d.w() / 2f) * 36, gridY + (d.y + d.h() / 2f) * 36, 14, Defs.MATERIAL_RGB[Bag.mat(d)], 90); }
             } else if (c == null && fromBag && run.phase == Phase.LOOT && ui.py > trayY - 10) {
-                b.remove(d);
-                d.rot = d.rawH() > 2 ? 1 : 0;
-                run.ground.add(d);
-                revealN = Math.max(revealN, run.ground.size());
-                a.au.play("drop", .7f, .8f);
+                toGround(d);
             } else { d.rot = orot; d.x = ox; d.y = oy; a.au.play("deny", .5f, 1); }
             run.snapshotDirty = true;
         }
+    }
+
+    private void toGround(Item d) {
+        run.bag.remove(d);
+        d.rot = d.rawH() > 2 ? 1 : 0;
+        run.ground.add(d);
+        revealN = Math.max(revealN, run.ground.size());
+        a.au.play("drop", .7f, .8f);
+    }
+
+    /** A double tap sends a thing to the other side: bag to ground, or ground to the best spot in the bag. */
+    private void across(Item d) {
+        sel = null;
+        if (run.bag.items.contains(d)) toGround(d);
+        else if (run.bag.autoPlace(d)) { run.ground.remove(d); a.au.play("drop"); }
+        else { sel = d; a.au.play("deny"); fullUntil = TimeUtils.millis() + 1500; return; }
+        run.snapshotDirty = true;
     }
 
     private void turnDrag() {
@@ -624,10 +652,17 @@ class RunView {
         g.item(drag, ui.px - grabX, ui.py - grabY, 1);
     }
 
-    private float trayX() {
+    float trayX() {
         float w = 0;
-        for (Item o : run.ground) w += o.w() * 36 + 8;
-        return Math.max(X + 8, X + (CW - w) / 2 + 4);
+        for (Item o : run.ground) w += o.w() * 36 + trayGap();
+        return Math.max(X + 8, X + (CW - w + trayGap()) / 2);
+    }
+
+    /** Things on the ground huddle up, and overlap if they must, so that none is ever out of reach. */
+    float trayGap() {
+        float w = 0;
+        for (Item o : run.ground) w += o.w() * 36;
+        return run.ground.size() < 2 ? 8 : Math.min(8, (CW - 16 - w) / (run.ground.size() - 1));
     }
 
     private void tray() {
@@ -646,7 +681,7 @@ class RunView {
                     g.additive(false);
                 }
                 if (o != drag || !ui.moved) { cells(o, x, y, o == sel ? 1.8f : 1); g.item(o, x, y, 1); }
-                x += w + 8;
+                x += w + trayGap();
             }
             return;
         }
@@ -664,7 +699,7 @@ class RunView {
 
     private static final String[] HINT = {
         "Every chamber stirs the Wake: richer loot, worse company.",
-        "Drag loot into the bag, or let Pack for me do it.",
+        "Drag or double tap loot to move it, or use Pack for me.",
         "Matching materials that touch are worth 10% more each.",
         "Whatever lies wholly on gold cells survives your death."};
 
@@ -686,8 +721,13 @@ class RunView {
             double w = Meta.wornScore(a.save, sel.gear().slot()), q = sel.score();
             s = "Level " + sel.level + "  " + (w == 0 ? "nothing worn" : (q >= w ? "+" : "") + Math.round((q / w - 1) * 100) + "% vs worn");
         } else s = Defs.USE_TEXT[sel.id];
-        boolean two = sel.kind != Item.TREASURE;
-        if (sel.kind == Item.USE) g.para(g.small, s, X + 10, y + 18, CW - 76, DIM, Align.left);
+        boolean two = sel.kind != Item.TREASURE, full = TimeUtils.millis() < fullUntil && run.ground.contains(sel);
+        boolean auto = sel.kind == Item.USE && sel.id == 0 && a.save.up[Defs.U_AUTO] > 0;
+        if (full) g.text(g.small, "No room in the bag", X + 10, y + 19, RED, Align.left);
+        else if (auto) {
+            g.text(g.small, "Heals 40% life", X + 10, y + 19, DIM, Align.left);
+            if (ui.button(a.save.autoHeal ? "btn_gold" : "btn", a.save.autoHeal ? "Auto: on" : "Auto: off", X + CW - 128, y + 5, 66, 26, true)) a.save.autoHeal = !a.save.autoHeal;
+        } else if (sel.kind == Item.USE) g.para(g.small, s, X + 10, y + 18, CW - 76, DIM, Align.left);
         else g.text(g.small, s, X + 10, y + 19, sel.kind == Item.TREASURE ? GOLD : s.contains("+") ? GREEN : DIM, Align.left);
         if (sel.kind == Item.USE && ui.button("btn_gold", "Use", X + CW - 58, y + 5, 50, 26, true)) { Item u = sel; act(() -> { if (run.useItem(u)) sel = null; else a.au.play("deny"); }); }
         if (sel != null && sel.kind == Item.GEAR && ui.button("btn_gold", "Wear", X + CW - 58, y + 5, 50, 26, true)) wear(sel);

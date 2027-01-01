@@ -39,7 +39,7 @@ public class Save {
     public long lastSeen;
     // settings
     public float music = .7f, sfx = .8f;
-    public boolean shake = true, buzz = true;
+    public boolean shake = true, buzz = true, autoHeal = true;
     public int speed = 1, autoSalvage = -1;
     public int zone;
     public boolean[] hints = new boolean[16];

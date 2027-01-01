@@ -640,7 +640,8 @@ class CampView {
 
     void settings() {
         Save s = a.save;
-        int h = 352, y = (g.H - h) / 2, w = CW - 48, x = X + 24;
+        boolean auto = s.up[Defs.U_AUTO] > 0;
+        int h = auto ? 386 : 352, y = (g.H - h) / 2, w = CW - 48, x = X + 24, bot = y + h;
         g.patch("panel_gold", x, y, w, h);
         g.text(g.mid, "Settings", g.W / 2f, y + 12, 0xffe0a0, Align.center);
         g.text(g.small, "Music", x + 16, y + 48, BONE, Align.left);
@@ -649,14 +650,18 @@ class CampView {
         if (ui.slider(x + 90, y + 72, w - 110, s.sfx, v)) { s.sfx = v[0]; if (ui.pressed) a.au.play("coin"); }
         if (ui.button(s.shake ? "btn_gold" : "btn", s.shake ? "Shake: on" : "Shake: off", x + 14, y + 104, (w - 34) / 2, 28, true)) s.shake = !s.shake;
         if (ui.button(s.buzz ? "btn_gold" : "btn", s.buzz ? "Vibrate: on" : "Vibrate: off", x + 20 + (w - 34) / 2, y + 104, (w - 34) / 2, 28, true)) { s.buzz = !s.buzz; a.buzz(40); }
+        if (auto) {
+            if (ui.button(s.autoHeal ? "btn_gold" : "btn", s.autoHeal ? "Auto uses poultices: on" : "Auto uses poultices: off", x + 14, y + 138, w - 28, 28, true)) s.autoHeal = !s.autoHeal;
+            y += 34;
+        }
         g.text(g.small, "Break down gear on the way home", x + 16, y + 144, BONE, Align.left);
         String[] n = {"Never", "Common", "Uncommon", "Rare", "Epic"};
         if (ui.button("btn", s.autoSalvage < 0 ? n[0] : "Up to " + n[s.autoSalvage + 1], x + 14, y + 158, w - 28, 28, true)) s.autoSalvage = s.autoSalvage >= 3 ? -1 : s.autoSalvage + 1;
         g.para(g.small, "Never touches anything better than what you wear.", x + 16, y + 191, w - 32, MUTE, Align.left);
         g.para(g.small, "Fonts: Jersey and Jacquard by the Soft Type Project, under the Open Font License. Everything else was sculpted and synthesized by code.", x + 16, y + 230, w - 32, MUTE, Align.left);
-        if (ui.button("btn_red", armed == 2 ? "Really erase it all?" : "Erase save", x + 14, y + h - 42, (w - 34) / 2, 30, true)) {
+        if (ui.button("btn_red", armed == 2 ? "Really erase it all?" : "Erase save", x + 14, bot - 42, (w - 34) / 2, 30, true)) {
             if (armed == 2) { a.wipe(); armed = 0; modal = null; zone = 0; a.au.play("fall"); } else { armed = 2; armT = 3; }
         }
-        if (ui.button("btn_gold", "Done", x + 20 + (w - 34) / 2, y + h - 42, (w - 34) / 2, 30, true) || ui.back) { modal = null; a.storeSoon(); }
+        if (ui.button("btn_gold", "Done", x + 20 + (w - 34) / 2, bot - 42, (w - 34) / 2, 30, true) || ui.back) { modal = null; a.storeSoon(); }
     }
 }

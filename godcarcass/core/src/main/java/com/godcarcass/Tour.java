@@ -36,6 +36,53 @@ public class Tour extends Godcarcass {
         p.dispose();
     }
 
+    private void tap(float x, float y, int times) {
+        for (int i = 0; i < times; i++) { ui.touchDown((int) (x * g.scale), (int) (y * g.scale), 0, 0); ui.touchUp((int) (x * g.scale), (int) (y * g.scale), 0, 0); step(.01f); step(.01f); }
+    }
+
+    private static void want(boolean ok, String what) { if (!ok) throw new IllegalStateException("double tap: " + what); }
+
+    /** Empties the bag onto the ground with double taps, then picks it all up again. */
+    private void taps(Run q, Random r) {
+        run.sel = null;
+        q.ground.clear();
+        q.bag.autoPlace(Item.use(0));
+        step(.01f);
+        int all = q.bag.items.size();
+        while (!q.bag.items.isEmpty()) {
+            Item t = q.bag.items.get(0);
+            int cx = 0, cy = 0;
+            for (int i = 0; i < t.w() * t.h(); i++) if (t.cell(i % t.w(), i / t.w())) { cx = i % t.w(); cy = i / t.w(); break; }
+            tap(run.gridX + (t.x + cx) * 36 + 18, run.gridY + (t.y + cy) * 36 + 18, 2);
+            want(q.ground.contains(t) && !q.bag.items.contains(t) && run.sel == null, "bag to ground");
+        }
+        want(q.ground.size() == all, "count");
+        shot("crowded");
+        while (!q.ground.isEmpty()) {
+            int n = q.ground.size();
+            Item t = q.ground.get(n - 1);
+            float x = run.trayX();
+            for (int i = 0; i < n - 1; i++) x += q.ground.get(i).w() * 36 + run.trayGap();
+            want(x + t.w() * 36 <= g.W + 1, "out of reach");
+            tap(x + t.w() * 18, run.trayY + 38, 2);
+            want(q.bag.items.contains(t) && q.ground.size() == n - 1, "ground to bag");
+        }
+        want(q.bag.items.size() == all, "count");
+        for (Item t : q.bag.items) if (t.kind == Item.USE) run.sel = t;
+        run(.3f);
+        shot("poultice");
+        Bag kept = q.bag;
+        q.bag = new Bag(5, 3, 2, 1);
+        while (q.bag.autoPlace(Item.treasure(r, 1, 5, 0))) { }
+        do { q.ground.clear(); q.ground.add(Item.gear(r, 9, 1)); } while (q.bag.autoPlace(q.ground.get(0)));
+        step(.01f);
+        tap(run.trayX() + 18, run.trayY + 38, 2);
+        want(q.ground.size() == 1, "no room");
+        shot("noroom");
+        q.bag = kept;
+        run.sel = null;
+    }
+
     private void rich() {
         Save s = save;
         Random r = new Random(4);
@@ -107,6 +154,7 @@ public class Tour extends Godcarcass {
         run.sel = q.bag.items.get(q.bag.items.size() - 1);
         run(1);
         shot("merchant");
+        taps(q, r);
         for (int i = 0; i < 3; i++) {      // plain, weapon against weapon, and the longest card there is
             Item t;
             do t = Item.gear(r, 22, i == 2 ? 5 : 2 * i); while ((t.gear().slot() == Defs.Slot.WEAPON) != (i > 0));
