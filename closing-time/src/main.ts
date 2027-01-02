@@ -4,6 +4,7 @@ import { play, setMuted, sleep, unlock } from './audio';
 import { Game } from './game';
 import { Input } from './input';
 import { PixelView } from './pixel';
+import { EVENTS, isBossFloor } from './level';
 import { fresh, load, store } from './save';
 import { Ui } from './ui';
 
@@ -19,12 +20,13 @@ function boot() {
   const saved = load();
   let ui: Ui;
   const game = new Game(view, overlay.getContext('2d')!, input, saved ?? fresh(), {
-    loot: (i, s) => ui.loot(i, s), toast: (s) => ui.toast(s),
+    loot: (i, s) => ui.loot(i, s), toast: (s) => ui.toast(s), better: (i) => ui?.better(i) ?? false,
+    pick: () => { input.enabled = false; input.release(); ui.showPick(); },
     dead: () => {
       input.enabled = false; input.release();
       setTimeout(() => { if (!game.me.dead) return; $('overText').textContent = `Floor ${game.save.floor}. You keep your gear, but a quarter of your coins went to the cleaning bill.`; $('over').hidden = false; }, 1100);
     },
-    floor: (n) => { const w = $('wipe'); w.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => w.classList.remove('on'))); if (game.running) ui.toast(n % 3 ? `Floor ${n}` : `Floor ${n}: Arcade`); },
+    floor: (n) => { const w = $('wipe'); w.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => w.classList.remove('on'))); if (game.running) ui.toast(EVENTS[game.level.event] || (isBossFloor(n) ? `Floor ${n}: something big is here` : `Floor ${n}`)); },
   });
   ui = new Ui(game);
   setMuted(game.save.muted);
@@ -58,7 +60,7 @@ function boot() {
     if (now - last < 15) return;
     const dt = last ? (now - last) / 1000 : 0.016;
     last = now;
-    if (input.bag) { input.bag = false; if (ui.open) ui.close(); else if (game.running && !game.me.dead) openBag(); }
+    if (input.bag) { input.bag = false; if (!$('pick').hidden) return; if (ui.open) ui.close(); else if (game.running && !game.me.dead) openBag(); }
     if (ui.open) return; // the bag pauses the game and the GPU
     game.update(dt); game.draw(Math.min(dt, 0.05));
     if (game.running) ui.hud(now);

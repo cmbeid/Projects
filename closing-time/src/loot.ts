@@ -80,14 +80,14 @@ let nextId = 1;
 export const reserveIds = (items: (Item | null)[]) => { for (const i of items) if (i) nextId = Math.max(nextId, i.id + 1); };
 
 export function rollRarity(rng: Rng, floor: number, min = 0): number {
-  const f = Math.min(floor, 15);
+  const f = Math.min(floor, 18);
   const w = [Math.max(6, 46 - f * 3), 32, 15 + f, 5 + f * 0.8, 1.2 + f * 0.35];
   return Math.max(min, rng.weighted(w));
 }
 
-export function rollItem(rng: Rng, floor: number, opts: { min?: number; slot?: Slot; base?: GunBase; rarity?: number } = {}): Item {
+export function rollItem(rng: Rng, floor: number, opts: { min?: number; luck?: number; slot?: Slot; base?: GunBase; rarity?: number } = {}): Item {
   const slot = opts.slot ?? (opts.base ? 'gun' : (['gun', 'vest', 'shoes'] as const)[rng.weighted([62, 20, 18])]!);
-  const rarity = opts.rarity ?? rollRarity(rng, floor, opts.min);
+  const rarity = opts.rarity ?? rollRarity(rng, floor + (opts.luck ?? 0), opts.min);
   const base = slot === 'gun' ? opts.base ?? (rng.pick(Object.keys(GUNS)) as GunBase)
     : rng.pick(slot === 'vest' ? VESTS : SHOES);
   const pool = (Object.keys(AFFIX) as AffixKey[]).filter((k) => AFFIX[k].slot === slot);

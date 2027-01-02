@@ -1,27 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { FLOOR, LOW, TALL, generate, isBossFloor, setDoors, sight, solid, tileAt } from '../src/level';
+import { FLOOR, flow, generate, isBossFloor, setDoors, sight, tileAt } from '../src/level';
 import { RARITY, gunStats, rollItem, score, upgradeCost, type GunBase, type Item } from '../src/loot';
+import { PERKS, offer, sumMods } from '../src/perks';
 import { Rng } from '../src/rng';
 
 describe('levels', () => {
-  it('always connects every room, around the props', () => {
+  it('leaves nothing sealed off, whatever the shapes and furniture', () => {
     for (let seed = 1; seed <= 300; seed++) {
-      const l = generate(seed, 1 + (seed % 9));
-      const s = l.rooms[0]!;
-      const seen = new Uint8Array(l.w * l.h), todo = [[s.cx, s.cz]];
-      seen[s.cz * l.w + s.cx] = 1;
-      while (todo.length) {
-        const [x, z] = todo.pop()!;
-        for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const nx = x! + a!, nz = z! + b!, i = nz * l.w + nx;
-          if (seen[i] || solid(l, nx, nz, TALL | LOW)) continue;
-          seen[i] = 1; todo.push([nx, nz]);
-        }
-      }
-      for (const r of l.rooms) expect(seen[r.cz * l.w + r.cx], `seed ${seed} room ${r.id}`).toBe(1);
-      // Nothing walkable is sealed off in a pocket, or a wave could never be cleared.
-      for (let i = 0; i < seen.length; i++) if (l.tiles[i] === FLOOR && !l.block[i]) expect(seen[i]).toBe(1);
+      const l = generate(seed, 1 + (seed % 9)), s = l.rooms[0]!;
+      const d = flow(l, s.cx, s.cz, { x0: 0, z0: 0, x1: l.w - 1, z1: l.h - 1 });
+      let bad = 0;
+      for (let i = 0; i < d.length; i++) if (l.tiles[i] === FLOOR && !l.block[i] && d[i]! < 0) bad++;
+      expect(bad, `seed ${seed}`).toBe(0);
+      for (const r of l.rooms) for (const q of r.doors) expect(d[q.z * l.w + q.x]).toBeGreaterThan(0);
     }
+  });
+  it('varies: shapes, interiors, events and room counts all turn up', () => {
+    const shapes = new Set(), styles = new Set(), events = new Set(), counts = new Set(), maps = new Set();
+    for (let seed = 1; seed <= 200; seed++) {
+      const l = generate(seed, 4);
+      events.add(l.event); counts.add(l.rooms.length); maps.add(l.rooms.map((r) => r.cell.join()).join('|'));
+      for (const r of l.rooms) { shapes.add(r.shape); styles.add(r.style); }
+    }
+    expect([shapes.size, styles.size, events.size]).toEqual([6, 8, 7]);
+    expect(counts.size).toBeGreaterThan(3);
+    expect(maps.size).toBeGreaterThan(120);
   });
   it('keeps the floor inside the map and ends in the right kind of room', () => {
     for (let f = 1; f <= 9; f++) {
@@ -66,4 +69,20 @@ describe('loot', () => {
       expect(upgradeCost({ ...it, up: 2 })).toBeGreaterThan(upgradeCost(it));
     }
   });
+});
+
+describe('perks', () => {
+  it('offers different perks and never one that is maxed', () => {
+    const rng = new Rng(2), owned: Record<string, number> = {};
+    let total = 0;
+    for (let picks = offer(rng, owned); picks.length; picks = offer(rng, owned)) {
+      expect(new Set(picks).size).toBe(picks.length);
+      const x = picks[0]!;
+      owned[x.id] = (owned[x.id] ?? 0) + 1; total++;
+      expect(owned[x.id]).toBeLessThanOrEqual(x.max);
+    }
+    expect(total).toBe(PERKS.reduce((a, x) => a + x.max, 0));
+    expect(sumMods(owned).hp).toBeCloseTo(0.75);
+  });
+  it('has unique ids', () => expect(new Set(PERKS.map((x) => x.id)).size).toBe(PERKS.length));
 });

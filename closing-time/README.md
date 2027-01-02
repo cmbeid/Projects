@@ -27,10 +27,14 @@ The controls sit in a deck below the scene, so thumbs never cover the action. On
 
 ## What is in it
 
-- Endless floors, laid out at random: 4 to 7 shops, a stock room with crates, and a boss every third floor.
-- Six enemies, including the boss, plus gold elites that always drop something.
-- Five gun types, vests and shoes in five rarities, with random bonuses, three elements and three Grail effects.
-- Equip, compare, upgrade and scrap. Progress is saved in the browser.
+- **Floors** laid out at random: six room shapes, eight interiors (aisles, conveyor belts, fountains, gas canisters and more),
+  loops, side rooms for crates and vending, optional Staff Only fights, and events such as Lights Out or Black Friday.
+- **17 enemies**, three of them bosses that take turns every third floor. Elites come as bulky, swift or volatile.
+- **Loot**: five gun types, vests and shoes in five rarities, with random bonuses, three elements and three Grail effects.
+  Anything better than what you wear is green with an up arrow, on the ground, in the pickup banner and in the bag.
+- **44 perks**, most of which stack. Pick one of three on each level up, once the shop is clear. They survive death.
+- **14 powerups** that drop mid-fight, and vending machines to spend coins on.
+- Progress is saved in the browser.
 
 ## How it stays fast on a phone
 
@@ -45,9 +49,9 @@ The controls sit in a deck below the scene, so thumbs never cover the action. On
 
 All models, icons, signs, sounds and music are made in code. The only outside asset is the Jersey 10 font (SIL Open Font License).
 
-`rng.ts`, `loot.ts` and `level.ts` are plain logic with tests. Add `#debug` to the address to reach `game`, `view` and `input`
+`rng.ts`, `loot.ts`, `perks.ts` and `level.ts` are plain logic with tests. Add `#debug` to the address to reach `game`, `view` and `input`
 from the console.
 
 ## Not here yet
 
-Story, character levels, more bosses, a proper use for late-game coins (they pile up past floor 10), and offline install.
+Story, a prestige or difficulty ladder for very long runs, and offline install.

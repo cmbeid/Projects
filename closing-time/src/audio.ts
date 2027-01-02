@@ -63,6 +63,9 @@ const FX: Record<string, (n: number) => void> = {
   shutter: () => { for (let i = 0; i < 5; i++) hiss(500 + i * 60, 0.06, 0.35, i * 0.05); osc('square', 90, 60, 0.2, 0.16, 0.24); },
   clear: () => [0, 4, 7, 11, 14].forEach((s, i) => osc('triangle', 523 * 2 ** (s / 12), 523 * 2 ** (s / 12), 0.3, 0.2, i * 0.08)),
   lift: () => { osc('sine', 880, 880, 0.5, 0.25); osc('sine', 660, 660, 0.7, 0.25, 0.3); },
+  level: () => [0, 4, 7, 12, 16, 19].forEach((s, i) => osc('square', 392 * 2 ** (s / 12), 392 * 2 ** (s / 12), 0.16, 0.09, i * 0.06)),
+  power: () => { osc('square', 300, 1200, 0.28, 0.1); osc('triangle', 600, 1800, 0.3, 0.2, 0.05); },
+  clang: () => { osc('square', 1500, 1300, 0.05, 0.07); hiss(5000, 0.05, 0.15); },
   ui: () => osc('triangle', 700, 900, 0.05, 0.14),
   dead: () => [392, 370, 349, 262].forEach((f, i) => osc('triangle', f, f * 0.97, 0.4, 0.25, i * 0.28)),
 };

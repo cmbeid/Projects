@@ -22,10 +22,12 @@
           <div class="vitals">
             <div class="hp"><i id="hp"></i><b id="hpText"></b></div>
             <div class="line"><span id="floor"></span><span class="coin" id="coins"></span></div>
+            <div class="xp"><i id="xp"></i></div>
+            <div id="powers"></div>
           </div>
           <canvas id="map" width="46" height="46" aria-hidden="true"></canvas>
         </div>
-        <div id="boss" hidden><span>The Claw</span><div><i></i></div></div>
+        <div id="boss" hidden><span id="bossName"></span><div><i></i></div></div>
         <div id="toast" role="status"></div>
         <div id="found"></div>
       </div>
@@ -34,12 +36,14 @@
         <div class="mid">
           <button id="gunBtn" aria-label="Swap gun"><img id="gunIcon" alt="" /><span id="ammo"></span><small id="swapHint"></small></button>
           <button id="dashBtn" aria-label="Dash"><i></i><span>Dash</span></button>
-          <button id="bagBtn" aria-label="Open bag">Bag <b id="bagCount"></b></button>
+          <button id="bagBtn" aria-label="Open bag">Bag <b id="bagCount"></b><em id="bagUp" hidden></em></button>
         </div>
         <div class="home right"></div>
       </div>
 
       <section id="bag" class="sheet" hidden aria-label="Bag"></section>
+
+      <section id="pick" class="sheet pick" hidden aria-label="Choose a perk"></section>
 
       <section id="title" class="cover">
         <h1>Closing<br />Time</h1>

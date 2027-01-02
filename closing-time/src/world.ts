@@ -14,8 +14,17 @@ const SHOPS: Shop[] = [
   { sign: 'BED OR DEAD', neon: '#ffb46b', a: '#b8a58c', b: '#a38f78', wall: '#665a52', trim: '#f3dcb8' },
   { sign: 'FERN & CO', neon: '#9be05a', a: '#a3b093', b: '#8c9c80', wall: '#4c6b4e', trim: '#dff0b8' },
   { sign: 'TIME 4 CLOX', neon: '#7df3ff', a: '#a8a6a4', b: '#8d8b8c', wall: '#5b5560', trim: '#e6dccb' },
+  { sign: 'BAGELRY', neon: '#ffb057', a: '#c9b28f', b: '#9c7d5c', wall: '#7a5a3c', trim: '#ffe0b0' },
+  { sign: 'VINYL RITES', neon: '#c58bff', a: '#77708c', b: '#605a76', wall: '#4a3f63', trim: '#dcc8ff' },
+  { sign: 'SOCK MARKET', neon: '#ff5a6a', a: '#c4c6bf', b: '#7d8b96', wall: '#59414a', trim: '#ffc9c2' },
+  { sign: 'H2WOAH', neon: '#4fe0d0', a: '#9fc4c2', b: '#74a5a8', wall: '#2f6470', trim: '#c8fff2' },
+  { sign: 'TOY BOYS', neon: '#ffe04a', a: '#8fa8c8', b: '#c98a7a', wall: '#4a5f92', trim: '#fff0a0' },
+  { sign: 'CANDLE INC', neon: '#ff9a7a', a: '#a5949c', b: '#8a7a86', wall: '#63454f', trim: '#ffd8c0' },
 ];
 const HALL = { a: '#b7b1a2', b: '#a29d92', wall: '#53646c', trim: '#d8c8aa' };
+
+/** A few floor patterns, so neighbouring shops read as different places. */
+const tiled = (x: number, z: number, id: number) => [(x + z) & 1, x & 1, ((x >> 1) + (z >> 1)) & 1, z % 3 ? 1 : 0][id % 4] === 1;
 
 export class World {
   readonly group = new THREE.Group();
@@ -33,7 +42,7 @@ export class World {
         // Darker next to walls and props: cheap ambient occlusion baked into the tile colour.
         let open = 0;
         for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!solid(l, x + dx!, z + dz!, TALL)) open++;
-        b.top(x, 0, z, (x + z) & 1 ? s.a : s.b, (0.5 + open * 0.11) * rng.range(0.94, 1.03));
+        b.top(x, 0, z, l.belts.has(z * l.w + x) ? '#3a4148' : tiled(x, z, room?.id ?? 0) ? s.a : s.b, (0.5 + open * 0.11) * rng.range(0.94, 1.03));
       } else if (t === WALL) {
         if (this.hides(x, z)) {
           b.box([x, 0, z, 1, 0.42, 1, s.wall], 3).box([x, 0.42, z, 1, 0.08, 1, s.trim, 0.42], 3);
@@ -48,7 +57,7 @@ export class World {
         }
       }
     }
-    for (const p of l.props) this.prop(b, p.kind, p.x, p.z, rng);
+    for (const p of l.props) if (p.kind !== 'barrel') this.prop(b, p.kind, p.x, p.z, rng);
     const mesh = new THREE.Mesh(b.build(), material);
     mesh.castShadow = mesh.receiveShadow = true;
     this.group.add(mesh);
@@ -77,6 +86,23 @@ export class World {
     } else if (kind === 'rack') {
       box(0.42, 0, 0, 0.06, 1.1, 0.06, '#c9cfd4'); box(-0.42, 0, 0, 0.06, 1.1, 0.06, '#c9cfd4'); box(0, 1.1, 0, 0.94, 0.06, 0.06, '#c9cfd4');
       ['#ef5d8f', '#ffc530', '#45b6ff', '#f4eee0', '#63d471'].forEach((c, i) => box(-0.32 + i * 0.16, 0.34, 0, 0.13, 0.76, 0.56, c));
+    } else if (kind === 'shelf') {
+      box(0, 0, 0, 1, 0.12, 0.8, '#39414f'); box(0, 0.12, 0, 1, 0.06, 0.74, '#c9cfd4'); box(0, 0.62, 0, 1, 0.06, 0.74, '#c9cfd4'); box(0, 0.18, 0, 1, 0.94, 0.2, '#6d7a86'); box(0, 1.12, 0, 1, 0.06, 0.74, '#dfe6ea');
+      const c = ['#ffc530', '#ef5d8f', '#45b6ff', '#63d471', '#ff8a3d', '#f4eee0'];
+      for (const y of [0.18, 0.68]) for (const a of [-0.32, 0, 0.32]) { const k = rng.pick(c); box(a, y, 0.22, 0.26, rng.range(0.22, 0.38), 0.26, k); if (y > 0.5) box(a, 1.18, rng.range(-0.1, 0.2), 0.24, rng.range(0.1, 0.24), 0.24, rng.pick(c)); }
+    } else if (kind === 'pillar') {
+      box(0, 0, 0, 0.94, 0.16, 0.94, '#8f8778'); box(0, 0.16, 0, 0.74, 1.5, 0.74, '#d8cdb8'); box(0, 0.9, 0, 0.78, 0.14, 0.78, '#ff6b57', 1.2); box(0, 1.6, 0, 0.94, 0.14, 0.94, '#a59b88');
+    } else if (kind === 'fountain') {
+      const l = this.level, mid = [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, c]) => solid(l, x + a!, z + c!, TALL));
+      box(0, 0, 0, 1, 0.36, 1, '#c8bda6'); box(0, 0.36, 0, mid ? 1 : 0.86, 0.05, mid ? 1 : 0.86, '#4fd0e0', 1.3);
+      if (mid) { box(0, 0.4, 0, 0.36, 0.7, 0.36, '#e3d8c0'); box(0, 1.1, 0, 0.9, 0.12, 0.9, '#c8bda6'); box(0, 1.22, 0, 0.3, 0.3, 0.3, '#8ff0ff', 1.6); this.glows.push({ x, z, r: 3, color: new THREE.Color('#4fd0e0').multiplyScalar(0.3) }); }
+    } else if (kind === 'arcade') {
+      const c = rng.pick(['#c5378f', '#3a6ea5', '#d4452f']);
+      box(0, 0, -0.1, 0.72, 1.5, 0.6, c); box(0, 0.6, 0.25, 0.72, 0.1, 0.34, '#20262e'); box(0, 0.8, 0.21, 0.56, 0.44, 0.03, '#63e08a', 1.8); box(0, 1.28, 0.21, 0.62, 0.16, 0.05, '#ffe066', 2); box(0.12, 0.7, 0.3, 0.1, 0.06, 0.1, '#ff4a3a', 2); box(-0.14, 0.7, 0.3, 0.06, 0.16, 0.06, '#dfe6ea');
+      this.glows.push({ x, z: z + 0.8, r: 1.5, color: new THREE.Color('#63e08a').multiplyScalar(0.28) });
+    } else if (kind === 'sofa') {
+      const c = rng.pick(['#3f9a8e', '#c4643f', '#8a5aa5']);
+      box(0, 0.06, 0, 0.98, 0.3, 0.86, c); box(0, 0.36, -0.32, 0.98, 0.28, 0.2, c); box(0, 0.36, 0.08, 0.8, 0.07, 0.54, '#f0dcc0');
     } else {
       box(0, 0, 0, 0.56, 0.6, 0.56, '#4f6b74'); box(0, 0.6, 0, 0.62, 0.1, 0.62, '#8fa9b0'); box(0, 0.25, 0.29, 0.34, 0.16, 0.02, '#63d471');
     }
@@ -84,7 +110,7 @@ export class World {
 
   private sign(r: Room) {
     const shop = SHOPS[r.shop]!;
-    const text = r.kind === 'boss' ? 'GRAND PRIZE' : r.kind === 'stock' ? 'STOCK ROOM' : r.kind === 'start' ? 'LIFT LOBBY' : shop.sign;
+    const text = r.kind === 'boss' ? 'GRAND PRIZE' : r.kind === 'stock' ? 'STOCK ROOM' : r.kind === 'vend' ? 'VENDING' : r.kind === 'risk' ? 'STAFF ONLY' : r.kind === 'start' ? 'LIFT LOBBY' : shop.sign;
     const north = !r.doors.some((d) => d.z < r.z0), west = !r.doors.some((d) => d.x < r.x0);
     if (!north && !west) return;
     const w = textWidth(text) + 6, h = 11;
