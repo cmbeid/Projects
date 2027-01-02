@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Closing Time</title>
+    <meta name="claude:search" content="A playable isometric pixel-style looter shooter for phones held upright, made with three.js. You are the last employee in a dead shopping mall at night, blasting rogue shop machines with guns built from staplers, popcorn makers and barcode scanners, collecting better gear and riding the lift to the next floor. An action roguelike proof of concept with thumb-stick controls." />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#0b1418" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="description" content="An isometric pixel-style looter shooter in a dead shopping mall." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%230b1418' d='M0 0h8v8H0z'/%3E%3Cpath fill='%23ff6b57' d='M1 2h6v2H1z'/%3E%3Cpath fill='%23ffc530' d='M1 4h2v2H1z'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <main id="stage">
+      <canvas id="scene"></canvas>
+      <canvas id="overlay"></canvas>
+      <div id="zone" aria-label="Play area"></div>
+
+      <div id="hud" hidden>
+        <div class="top">
+          <div class="vitals">
+            <div class="hp"><i id="hp"></i><b id="hpText"></b></div>
+            <div class="line"><span id="floor"></span><span class="coin" id="coins"></span></div>
+          </div>
+          <canvas id="map" width="46" height="46" aria-hidden="true"></canvas>
+        </div>
+        <div id="boss" hidden><span>The Claw</span><div><i></i></div></div>
+        <div id="toast" role="status"></div>
+        <div id="found"></div>
+        <div class="bottom">
+          <button id="bagBtn" aria-label="Open bag">Bag<b id="bagCount"></b></button>
+          <button id="gunBtn" aria-label="Swap gun"><img id="gunIcon" alt="" /><span id="ammo"></span><small id="swapHint"></small></button>
+          <button id="dashBtn" aria-label="Dash"><i></i><span>Dash</span></button>
+        </div>
+      </div>
+
+      <section id="bag" class="sheet" hidden aria-label="Bag"></section>
+
+      <section id="title" class="cover">
+        <h1>Closing<br />Time</h1>
+        <p>The mall is shut. The machines are not. Shoot your way to the lift, and keep whatever falls out.</p>
+        <div class="acts" id="titleActs"></div>
+        <ul>
+          <li><b>Left thumb</b> moves</li>
+          <li><b>Right thumb</b> aims; let go to auto-aim</li>
+          <li><b>Keyboard</b> WASD, mouse, Space, Q, B</li>
+        </ul>
+      </section>
+
+      <section id="over" class="cover" hidden>
+        <h2>You got recalled</h2>
+        <p id="overText"></p>
+        <div class="acts"><button class="go" id="again">Clock back in</button><button id="overBag">Open bag</button></div>
+      </section>
+      <div id="wipe"></div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
