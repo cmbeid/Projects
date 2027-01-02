@@ -1,0 +1,24 @@
+{
+  "name": "closing-time",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Proof of concept: an isometric pixel-style looter shooter in a dead shopping mall, built with three.js for phones held upright.",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource/jersey-10": "^6.0.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^3.2.7"
+  }
+}
