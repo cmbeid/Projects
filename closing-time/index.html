@@ -14,8 +14,7 @@
   </head>
   <body>
     <main id="stage">
-      <canvas id="scene"></canvas>
-      <canvas id="overlay"></canvas>
+      <div id="view"><canvas id="scene"></canvas><canvas id="overlay"></canvas></div>
       <div id="zone" aria-label="Play area"></div>
 
       <div id="hud" hidden>
@@ -29,11 +28,15 @@
         <div id="boss" hidden><span>The Claw</span><div><i></i></div></div>
         <div id="toast" role="status"></div>
         <div id="found"></div>
-        <div class="bottom">
-          <button id="bagBtn" aria-label="Open bag">Bag<b id="bagCount"></b></button>
+      </div>
+      <div id="deck" hidden>
+        <div class="home left"></div>
+        <div class="mid">
           <button id="gunBtn" aria-label="Swap gun"><img id="gunIcon" alt="" /><span id="ammo"></span><small id="swapHint"></small></button>
           <button id="dashBtn" aria-label="Dash"><i></i><span>Dash</span></button>
+          <button id="bagBtn" aria-label="Open bag">Bag <b id="bagCount"></b></button>
         </div>
+        <div class="home right"></div>
       </div>
 
       <section id="bag" class="sheet" hidden aria-label="Bag"></section>
@@ -43,8 +46,8 @@
         <p>The mall is shut. The machines are not. Shoot your way to the lift, and keep whatever falls out.</p>
         <div class="acts" id="titleActs"></div>
         <ul>
-          <li><b>Left thumb</b> moves</li>
-          <li><b>Right thumb</b> aims; let go to auto-aim</li>
+          <li><b>Left stick</b> moves. Your gun aims itself</li>
+          <li><b>Right stick</b> aims by hand; tap it to dash</li>
           <li><b>Keyboard</b> WASD, mouse, Space, Q, B</li>
         </ul>
       </section>

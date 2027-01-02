@@ -178,8 +178,7 @@ export class Game {
     else for (let left = dt; left > 1e-4; left -= SUB) this.tick(Math.min(left, SUB));
     const k = 1 - Math.exp(-7 * dt), me = this.me;
     const fx = this.input.aim?.[0] ?? (this.target ? Math.sin(me.yaw) : 0), fz = this.input.aim?.[1] ?? (this.target ? Math.cos(me.yaw) : 0);
-    // Sit the player above centre, clear of both thumbs.
-    this.cam.x += (me.x + fx * 1.1 + 1.1 - this.cam.x) * k; this.cam.z += (me.z + fz * 1.1 + 1.1 - this.cam.z) * k;
+    this.cam.x += (me.x + fx * 1.1 - 0.3 - this.cam.x) * k; this.cam.z += (me.z + fz * 1.1 - 0.3 - this.cam.z) * k;
     this.shake = Math.max(0, this.shake - dt * 5); this.hurt = Math.max(0, this.hurt - dt * 2.4);
     const a = this.calm ? 0 : this.shake;
     this.view.look(this.cam.x, this.cam.z, (Math.random() - 0.5) * 2 * a, (Math.random() - 0.5) * 2 * a);
@@ -660,7 +659,7 @@ export class Game {
     const v = this.view, g = this.overlay, [mx, my] = v.project(this.me.x, 0.5, this.me.z), [tx, ty] = v.project(x, 0.5, z);
     const a = Math.atan2(ty - my, tx - mx), dx = Math.cos(a), dy = Math.sin(a);
     let k = near ? 30 : Infinity;
-    if (!near) k = Math.min(dx > 0 ? (v.W - 9 - mx) / dx : dx < 0 ? (9 - mx) / dx : Infinity, dy > 0 ? (v.H - 70 - my) / dy : dy < 0 ? (34 - my) / dy : Infinity);
+    if (!near) k = Math.min(dx > 0 ? (v.W - 9 - mx) / dx : dx < 0 ? (9 - mx) / dx : Infinity, dy > 0 ? (v.H - 12 - my) / dy : dy < 0 ? (34 - my) / dy : Infinity);
     const px = mx + dx * k, py = my + dy * k + (near ? Math.sin(this.time * 6) : 0);
     for (const [o, c] of [[1, '#1a1620'], [0, color]] as const) {
       g.fillStyle = c;

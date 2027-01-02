@@ -8,11 +8,11 @@ import { fresh, load, store } from './save';
 import { Ui } from './ui';
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
-const overlay = $<HTMLCanvasElement>('overlay'), input = new Input($('zone'));
+const overlay = $<HTMLCanvasElement>('overlay'), input = new Input($('zone'), $('deck'));
 
 function boot() {
   let view: PixelView;
-  try { view = new PixelView($<HTMLCanvasElement>('scene'), overlay, $('stage')); } catch {
+  try { view = new PixelView($<HTMLCanvasElement>('scene'), overlay, $('view')); } catch {
     $('title').querySelector('p')!.textContent = 'This browser cannot start WebGL 2, which the game needs. Try an up-to-date Chrome, Safari or Firefox.';
     return;
   }
@@ -30,7 +30,7 @@ function boot() {
   setMuted(game.save.muted);
   game.enter(game.save.floor);
 
-  const play_ = () => { game.running = true; input.enabled = true; $('title').hidden = $('over').hidden = true; $('hud').hidden = false; };
+  const play_ = () => { game.running = true; input.enabled = true; $('title').hidden = $('over').hidden = true; $('hud').hidden = $('deck').hidden = false; input.layout(); };
   const start = (again: boolean) => {
     unlock();
     if (!again) { game.save = fresh(); game.slot = 0; store(game.save); game.refit(); }
@@ -49,7 +49,7 @@ function boot() {
   for (const t of ['pointerup', 'keydown'] as const) addEventListener(t, () => { if (!document.hidden && game.running) unlock(); });
   // iOS ignores user-scalable=no.
   for (const t of ['gesturestart', 'dblclick'] as const) document.addEventListener(t, (e) => e.preventDefault());
-  new ResizeObserver(() => view.resize()).observe($('stage'));
+  new ResizeObserver(() => { view.resize(); input.layout(); }).observe($('view'));
 
   let last = 0, raf = 0, slow = 0, measured = 0, tier = 0;
   const frame = (now: number) => {

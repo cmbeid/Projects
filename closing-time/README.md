@@ -17,13 +17,13 @@ npm run build
 
 | | Touch | Keyboard and mouse |
 | --- | --- | --- |
-| Move | Left thumb, anywhere on the left half | WASD or arrows |
-| Aim and fire | Right thumb; let go and the gun finds its own targets | Hold the mouse button |
-| Dash (brief invulnerability) | Dash button | Space |
+| Move | Left stick | WASD or arrows |
+| Aim and fire | Right stick; let go and the gun finds its own targets | Hold the mouse button |
+| Dash (brief invulnerability) | Dash button, or tap the right stick | Space |
 | Swap gun | Tap the gun | Q |
 | Bag (pauses) | Bag button | B |
 
-One-handed play works: auto-aim fires at the nearest target in sight.
+The controls sit in a deck below the scene, so thumbs never cover the action. One-handed play works: auto-aim fires at the nearest target in sight.
 
 ## What is in it
 
